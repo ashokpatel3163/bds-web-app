@@ -42,7 +42,6 @@ class _DashboardShellState extends State<DashboardShell> {
   late final StaffRepository _staffRepo;
   late final FeeRepository _feeRepo;
   late final SchoolClassRepository _classRepo;
-  late final TransportRepository _transportRepo;
 
   @override
   void initState() {
@@ -164,7 +163,7 @@ class _DashboardShellState extends State<DashboardShell> {
         },
       ShellSection.classes => ClassesSetupPage(repo: _classRepo),
 
-      ShellSection.transports => ClassesSetupPage(repo:_transportRepo),
+      ShellSection.transports => ClassesSetupPage(repo: _classRepo),
     };
 
     void onNav(ShellSection s) {
