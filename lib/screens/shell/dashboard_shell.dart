@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../auth/app_user.dart';
 import '../../classes/school_class_repository.dart';
+import '../../transport/transport_repository.dart';
 import '../fees/fee_collection_page.dart';
 import '../fees/fees_listing_page.dart';
 import '../students/new_admission_page.dart';
@@ -41,6 +42,7 @@ class _DashboardShellState extends State<DashboardShell> {
   late final StaffRepository _staffRepo;
   late final FeeRepository _feeRepo;
   late final SchoolClassRepository _classRepo;
+  late final TransportRepository _transportRepo;
 
   @override
   void initState() {
@@ -61,6 +63,7 @@ class _DashboardShellState extends State<DashboardShell> {
           staffRepo: _staffRepo,
           classRepo: _classRepo,
           feeRepo: _feeRepo,
+          transportRepo: TransportRepository(),
           onOpenStudents: () => setState(() {
             _section = ShellSection.students;
             _studentsRoute = StudentsRoute.list;
@@ -86,6 +89,8 @@ class _DashboardShellState extends State<DashboardShell> {
             _feesRoute = FeesRoute.newCollection;
           }),
           onOpenClasses: () => setState(() => _section = ShellSection.classes),
+
+          onOpenTransport: () => setState(() => _section = ShellSection.transports),
         ),
       ShellSection.students => switch (_studentsRoute) {
           StudentsRoute.list => StudentsPage(
@@ -158,6 +163,8 @@ class _DashboardShellState extends State<DashboardShell> {
             ),
         },
       ShellSection.classes => ClassesSetupPage(repo: _classRepo),
+
+      ShellSection.transports => ClassesSetupPage(repo:_transportRepo),
     };
 
     void onNav(ShellSection s) {
@@ -343,6 +350,7 @@ class _DashboardShellState extends State<DashboardShell> {
       ShellSection.staff => 'Staff',
       ShellSection.fees => 'Fees',
       ShellSection.classes => 'Classes & setup',
+      ShellSection.transports => 'Transports',
     };
   }
 }
@@ -359,6 +367,7 @@ class _DashboardHome extends StatelessWidget {
     required this.staffRepo,
     required this.classRepo,
     required this.feeRepo,
+    required this.transportRepo,
     required this.onOpenStudents,
     required this.onNewAdmission,
     required this.onOpenStaff,
@@ -366,12 +375,14 @@ class _DashboardHome extends StatelessWidget {
     required this.onOpenFees,
     required this.onNewCollection,
     required this.onOpenClasses,
+    required this.onOpenTransport,
   });
 
   final StudentRepository studentRepo;
   final StaffRepository staffRepo;
   final SchoolClassRepository classRepo;
   final FeeRepository feeRepo;
+  final TransportRepository transportRepo;
   final VoidCallback onOpenStudents;
   final VoidCallback onNewAdmission;
   final VoidCallback onOpenStaff;
@@ -379,6 +390,7 @@ class _DashboardHome extends StatelessWidget {
   final VoidCallback onOpenFees;
   final VoidCallback onNewCollection;
   final VoidCallback onOpenClasses;
+  final VoidCallback onOpenTransport;
 
   static final _money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
 
@@ -416,6 +428,7 @@ class _DashboardHome extends StatelessWidget {
                           final staff = snapSt.data ?? [];
                           final classes = snapC.data ?? [];
                           final fees = snapF.data ?? [];
+                          final transport = snapF.data ?? [];
 
                           final activeStudents = students.where((e) => e.isActive).length;
                           final activeStaff = staff.where((e) => e.isActive).length;
@@ -471,7 +484,7 @@ class _DashboardHome extends StatelessWidget {
                                             accent: const Color(0xFF0D9488),
                                             onTap: onOpenFees,
                                           ),
-                                        ),
+                                        )
                                       ],
                                     )
                                   : Column(
