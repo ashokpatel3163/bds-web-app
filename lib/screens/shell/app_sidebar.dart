@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 
-enum ShellSection { dashboard, students, staff, fees, classes, transports, busManagement }
+enum ShellSection {
+  dashboard,
+  students,
+  staff,
+  fees,
+  classes,
+  transports,
+  busManagement,
+  books,
+}
 
 class AppSidebar extends StatelessWidget {
   const AppSidebar({
@@ -59,7 +68,11 @@ class AppSidebar extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 22),
+                      child: const Icon(
+                        Icons.menu_book_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -134,7 +147,7 @@ class AppSidebar extends StatelessWidget {
                   selected: selected == ShellSection.classes,
                   onTap: () => onSelect(ShellSection.classes),
                 ),
-                
+
                 _NavItem(
                   icon: Icons.directions_bus_rounded,
                   label: 'Transports',
@@ -147,6 +160,12 @@ class AppSidebar extends StatelessWidget {
                   selected: selected == ShellSection.busManagement,
                   onTap: () => onSelect(ShellSection.busManagement),
                 ),
+                _NavItem(
+                  icon: Icons.book_outlined,
+                  label: 'Books',
+                  selected: selected == ShellSection.books,
+                  onTap: () => onSelect(ShellSection.books),
+                ),
               ],
             ),
           ),
@@ -158,7 +177,9 @@ class AppSidebar extends StatelessWidget {
               label: const Text('New admission'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ),
@@ -166,18 +187,42 @@ class AppSidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: TextButton.icon(
               onPressed: onLogout,
-              icon: Icon(Icons.logout_outlined, size: 20, color: Colors.grey.shade700),
-              label: Text('Log out', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+              icon: Icon(
+                Icons.logout_outlined,
+                size: 20,
+                color: Colors.grey.shade700,
+              ),
+              label: Text(
+                'Log out',
+                style: TextStyle(
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(40),
+              ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             child: TextButton.icon(
               onPressed: () {},
-              icon: Icon(Icons.settings_outlined, size: 20, color: Colors.grey.shade700),
-              label: Text('Settings', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+              icon: Icon(
+                Icons.settings_outlined,
+                size: 20,
+                color: Colors.grey.shade700,
+              ),
+              label: Text(
+                'Settings',
+                style: TextStyle(
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(40),
+              ),
             ),
           ),
         ],
@@ -203,7 +248,9 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final bg = selected ? cs.primary.withValues(alpha: 0.1) : Colors.transparent;
+    final bg = selected
+        ? cs.primary.withValues(alpha: 0.1)
+        : Colors.transparent;
     final fg = selected ? cs.primary : Colors.grey.shade800;
 
     return Padding(
@@ -223,14 +270,20 @@ class _NavItem extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (selected)
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: cs.primary,
+                      shape: BoxShape.circle,
+                    ),
                   ),
               ],
             ),

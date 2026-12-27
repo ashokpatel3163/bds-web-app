@@ -7,6 +7,7 @@ import '../../fees/fee_repository.dart';
 import '../../students/student_repository.dart';
 import '../common/profile_detail_widgets.dart';
 import '../fees/fee_receipt_dialog.dart';
+import '../transport/village_transport_charges_page.dart';
 
 /// Student profile — tabbed layout (Details, Fee, Academic, Family & health).
 class StudentDetailPage extends StatelessWidget {
@@ -31,9 +32,11 @@ class StudentDetailPage extends StatelessWidget {
       stream: repo.watchStudent(studentId),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
         final student = snap.data;
-        if (student == null) return const Center(child: Text('Student not found.'));
+        if (student == null)
+          return const Center(child: Text('Student not found.'));
         return _StudentDetailBody(
           student: student,
           repo: repo,
@@ -73,7 +76,11 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
   Widget build(BuildContext context) {
     final s = widget.student;
     final theme = Theme.of(context);
-    final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final money = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
     final dateFmt = DateFormat('dd MMM yyyy');
 
     return StreamBuilder<List<FeeReceipt>>(
@@ -82,8 +89,10 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
         final all = feeSnap.data ?? [];
         var receipts = all.where((r) => r.studentId == s.id).toList();
         receipts.sort((a, b) {
-          final ta = a.paidOn ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          final tb = b.paidOn ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final ta =
+              a.paidOn ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final tb =
+              b.paidOn ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
           return tb.compareTo(ta);
         });
         final totalPaid = receipts.fold<double>(0, (sum, r) => sum + r.amount);
@@ -91,7 +100,9 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
         final balance = math.max(0.0, annual - totalPaid);
 
         final statusBadge = s.isActive ? 'ENROLLED' : 'INACTIVE';
-        final statusColor = s.isActive ? const Color(0xFF16A34A) : Colors.grey.shade600;
+        final statusColor = s.isActive
+            ? const Color(0xFF16A34A)
+            : Colors.grey.shade600;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -104,11 +115,14 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
               idLabel: 'Admission',
               idValue: s.admissionId,
               rolePill:
-                  '${s.enrollmentStatus} · ${s.className}${s.section.isNotEmpty ? '-${s.section}' : ''}'.toUpperCase(),
+                  '${s.enrollmentStatus} · ${s.className}${s.section.isNotEmpty ? '-${s.section}' : ''}'
+                      .toUpperCase(),
               statusBadge: statusBadge,
               statusColor: statusColor,
               onEdit: widget.onEdit,
-              deactivateLabel: s.isActive ? 'Mark inactive' : 'Activate student',
+              deactivateLabel: s.isActive
+                  ? 'Mark inactive'
+                  : 'Activate student',
               onDeactivate: () => _toggleActive(context, s),
             ),
             const SizedBox(height: 22),
@@ -147,8 +161,14 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
               : 'They remain on file but show as inactive until you activate again.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
         ],
       ),
     );
@@ -156,7 +176,11 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
     await widget.repo.setStudentActive(s.id, activate);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(activate ? 'Student activated.' : 'Student marked inactive.')),
+        SnackBar(
+          content: Text(
+            activate ? 'Student activated.' : 'Student marked inactive.',
+          ),
+        ),
       );
     }
   }
@@ -202,11 +226,7 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
             if (!wide) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  personal,
-                  const SizedBox(height: 14),
-                  academic,
-                ],
+                children: [personal, const SizedBox(height: 14), academic],
               );
             }
             final gap = 16.0;
@@ -227,6 +247,16 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
           dateFmt: dateFmt,
           money: money,
           annual: annual,
+          booksCharge: s.booksCharge,
+          transportCharge: s.transportOptIn && s.transportVillage.isNotEmpty
+              ? (VillageTransportData.villages.firstWhere(
+                              (v) => v['name'] == s.transportVillage,
+                              orElse: () => <String, dynamic>{},
+                            )['yearly']
+                            as num?)
+                        ?.toDouble() ??
+                    0
+              : 0,
           totalPaid: totalPaid,
           balance: balance,
           receipts: receipts,
@@ -239,7 +269,10 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
           rows: [
             (label: 'Enrollment', value: s.enrollmentStatus),
             (label: 'Admission year', value: s.admissionYear),
-            (label: 'Class / section / roll', value: '${s.className} · Sec ${s.section} · ${s.rollNo}'),
+            (
+              label: 'Class / section / roll',
+              value: '${s.className} · Sec ${s.section} · ${s.rollNo}',
+            ),
             (label: 'Previous institution', value: s.previousInstitution),
             (label: 'Last grade completed', value: s.lastGradeCompleted),
           ],
@@ -255,16 +288,17 @@ class _StudentDetailBodyState extends State<_StudentDetailBody> {
                 (label: 'Name', value: s.guardianName),
                 (label: 'Relationship', value: s.guardianRelation),
                 (label: 'Mobile', value: s.phone.isEmpty ? '—' : s.phone),
-                (label: 'Email (optional)', value: s.guardianEmail.isEmpty ? '—' : s.guardianEmail),
+                (
+                  label: 'Email (optional)',
+                  value: s.guardianEmail.isEmpty ? '—' : s.guardianEmail,
+                ),
               ],
             ),
             const SizedBox(height: 14),
             ProfileInfoSectionCard(
               icon: Icons.health_and_safety_outlined,
               title: 'Medical',
-              rows: [
-                (label: 'Notes', value: s.medicalNotes),
-              ],
+              rows: [(label: 'Notes', value: s.medicalNotes)],
             ),
           ],
         );
@@ -280,6 +314,8 @@ class _FeeTabPanel extends StatelessWidget {
     required this.dateFmt,
     required this.money,
     required this.annual,
+    required this.booksCharge,
+    required this.transportCharge,
     required this.totalPaid,
     required this.balance,
     required this.receipts,
@@ -290,6 +326,8 @@ class _FeeTabPanel extends StatelessWidget {
   final DateFormat dateFmt;
   final NumberFormat money;
   final double annual;
+  final double booksCharge;
+  final double transportCharge;
   final double totalPaid;
   final double balance;
   final List<FeeReceipt> receipts;
@@ -312,18 +350,35 @@ class _FeeTabPanel extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.payments_outlined, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.payments_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     'Session fee summary',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
-              _feeRow('Annual plan (session)', money.format(annual)),
+              _feeRow(
+                'Tuition fee',
+                money.format(
+                  math.max(0.0, annual - booksCharge - transportCharge),
+                ),
+              ),
+              if (booksCharge > 0) _feeRow('Books', money.format(booksCharge)),
+              if (transportCharge > 0)
+                _feeRow('Transport', money.format(transportCharge)),
               _feeRow('Paid to date', money.format(totalPaid)),
-              _feeRow('Balance due', money.format(balance), emphasize: balance > 0),
+              _feeRow(
+                'Balance due',
+                money.format(balance),
+                emphasize: balance > 0,
+              ),
             ],
           ),
         ),
@@ -340,16 +395,23 @@ class _FeeTabPanel extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.receipt_long_outlined, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     'Receipts',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                   const Spacer(),
                   Text(
                     '${receipts.length} total',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.hintColor,
+                    ),
                   ),
                 ],
               ),
@@ -367,7 +429,9 @@ class _FeeTabPanel extends StatelessWidget {
                   final r = receipts[i];
                   final paid = r.paidOn ?? r.createdAt ?? DateTime.now();
                   return Padding(
-                    padding: EdgeInsets.only(bottom: i < receipts.length - 1 ? 12 : 0),
+                    padding: EdgeInsets.only(
+                      bottom: i < receipts.length - 1 ? 12 : 0,
+                    ),
                     child: Material(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
@@ -375,7 +439,10 @@ class _FeeTabPanel extends StatelessWidget {
                         onTap: () => onViewReceipt(r),
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           child: Row(
                             children: [
                               Expanded(
@@ -384,12 +451,18 @@ class _FeeTabPanel extends StatelessWidget {
                                   children: [
                                     Text(
                                       dateFmt.format(paid),
-                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       r.feeHeadSummary,
-                                      style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -403,7 +476,10 @@ class _FeeTabPanel extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: Colors.grey.shade400,
+                              ),
                             ],
                           ),
                         ),
@@ -424,13 +500,21 @@ class _FeeTabPanel extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           Text(
             value,
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 15,
-              color: emphasize ? const Color(0xFFEA580C) : const Color(0xFF0F172A),
+              color: emphasize
+                  ? const Color(0xFFEA580C)
+                  : const Color(0xFF0F172A),
             ),
           ),
         ],

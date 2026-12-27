@@ -10,6 +10,7 @@ import '../students/new_admission_page.dart';
 import '../bus/bus_management_page.dart';
 import '../students/students_page.dart';
 import '../transport/village_transport_charges_page.dart';
+import '../books/books_charges_page.dart';
 import '../students/student_detail_page.dart';
 import '../students/student_edit_page.dart';
 import '../../staff/staff_repository.dart';
@@ -169,6 +170,7 @@ class _DashboardShellState extends State<DashboardShell> {
 
       ShellSection.transports => const VillageTransportChargesPage(),
       ShellSection.busManagement => const BusManagementPage(),
+      ShellSection.books => const BooksChargesPage(),
     };
 
     void onNav(ShellSection s) {
@@ -386,6 +388,7 @@ class _DashboardShellState extends State<DashboardShell> {
       ShellSection.classes => 'Classes & setup',
       ShellSection.transports => 'Transport (Village Charges)',
       ShellSection.busManagement => 'Bus Management',
+      ShellSection.books => 'Books Management',
     };
   }
 }
@@ -496,6 +499,7 @@ class _DashboardHome extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Expanded(
+                                          flex: 2,
                                           child: _CompactStatTile(
                                             icon: Icons.groups_outlined,
                                             title: 'Students',
@@ -508,6 +512,7 @@ class _DashboardHome extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
+                                          flex: 2,
                                           child: _CompactStatTile(
                                             icon: Icons.badge_outlined,
                                             title: 'Staff',
@@ -519,6 +524,7 @@ class _DashboardHome extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
+                                          flex: 2,
                                           child: _CompactStatTile(
                                             icon: Icons.school_outlined,
                                             title: 'Classes',
@@ -531,6 +537,7 @@ class _DashboardHome extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
+                                          flex: 3,
                                           child: _CompactStatTile(
                                             icon: Icons
                                                 .account_balance_wallet_outlined,
@@ -545,6 +552,7 @@ class _DashboardHome extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
+                                          flex: 3,
                                           child: _CompactStatTile(
                                             icon: Icons.payments_outlined,
                                             title: 'Fees due',
@@ -765,7 +773,7 @@ class _CompactStatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      height: 88,
+      height: 100,
       child: Material(
         color: Colors.white,
         elevation: 0,
@@ -778,7 +786,7 @@ class _CompactStatTile extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
                 Container(

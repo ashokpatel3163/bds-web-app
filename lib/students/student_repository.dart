@@ -141,6 +141,7 @@ class StudentRepository {
       if (d.transportOptIn) 'transportOptIn': true,
       if (d.transportVillage.isNotEmpty)
         'transportVillage': d.transportVillage.trim(),
+      if (d.booksCharge > 0) 'booksCharge': d.booksCharge,
     };
   }
 }
@@ -174,6 +175,7 @@ class Student {
     required this.annualFeeDue,
     this.transportOptIn = false,
     this.transportVillage = '',
+    this.booksCharge = 0.0,
     required this.createdAt,
   });
 
@@ -225,6 +227,7 @@ class Student {
       annualFeeDue: (prof['annualFeeDue'] as num?)?.toDouble() ?? 0,
       transportOptIn: prof['transportOptIn'] as bool? ?? false,
       transportVillage: prof['transportVillage']?.toString().trim() ?? '',
+      booksCharge: (prof['booksCharge'] as num?)?.toDouble() ?? 0,
       createdAt: parseDate(u['createdAt']),
     );
   }
@@ -264,6 +267,7 @@ class Student {
       annualFeeDue: (j['annualFeeDue'] as num?)?.toDouble() ?? 0,
       transportOptIn: j['transportOptIn'] as bool? ?? false,
       transportVillage: j['transportVillage']?.toString().trim() ?? '',
+      booksCharge: (j['booksCharge'] as num?)?.toDouble() ?? 0,
       createdAt: parseDate(j['createdAt']),
     );
   }
@@ -295,6 +299,7 @@ class Student {
   final double annualFeeDue;
   final bool transportOptIn;
   final String transportVillage;
+  final double booksCharge;
   final DateTime? createdAt;
 }
 
@@ -324,6 +329,7 @@ class StudentDraft {
     required this.medicalNotes,
     this.transportOptIn = false,
     this.transportVillage = '',
+    this.booksCharge = 0.0,
     this.annualFeeDue = 60000,
   });
 
@@ -351,5 +357,6 @@ class StudentDraft {
   final String medicalNotes;
   final bool transportOptIn;
   final String transportVillage;
+  final double booksCharge;
   final double annualFeeDue;
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../classes/school_class_repository.dart';
 import '../../students/student_repository.dart';
 import '../transport/village_transport_charges_page.dart';
+import '../../books/books_repository.dart';
 
 /// Section is stored on the student profile as one of these (add + view).
 const _kStudentSectionOptions = ['A', 'B', 'C', 'D'];
@@ -114,6 +115,9 @@ class _StudentFormPageState extends State<StudentFormPage> {
   List<SchoolClass> _classes = [];
   var _classesLoading = true;
   String? _selectedClassCode;
+  double _booksCharge = 0.0;
+  bool _booksLoading = false;
+  late final BooksRepository _booksRepo = BooksRepository();
 
   /// One of [_kStudentSectionOptions].
   String _section = 'A';
@@ -149,6 +153,7 @@ class _StudentFormPageState extends State<StudentFormPage> {
         _annualFeeDue.text = initial.annualFeeDue > 0
             ? initial.annualFeeDue.round().toString()
             : '';
+        _booksCharge = initial.booksCharge;
         _guardianName.text = initial.guardianName;
         _guardianRelation.text = initial.guardianRelation;
         _guardianEmail.text = initial.guardianEmail;
@@ -226,6 +231,30 @@ class _StudentFormPageState extends State<StudentFormPage> {
     if (found == null) return;
     _className.text = found.name;
     // Do not auto-fill tuition / annual fee from class master.
+    _fetchBookCharge(found.name);
+  }
+
+  Future<void> _fetchBookCharge(String className) async {
+    if (mounted) setState(() => _booksLoading = true);
+    try {
+      final charges = await _booksRepo.fetchCharges();
+      final charge = charges.firstWhere(
+        (c) => c.className.toLowerCase() == className.toLowerCase(),
+        orElse: () => BookCharge(className: '', booksCharge: 0),
+      );
+      if (mounted) {
+        setState(() {
+          _booksCharge = charge.className.isNotEmpty ? charge.booksCharge : 0.0;
+          _booksLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _booksCharge = 0.0;
+          _booksLoading = false;
+        });
+    }
   }
 
   @override
@@ -395,7 +424,7 @@ class _StudentFormPageState extends State<StudentFormPage> {
         }
       }
 
-      final annualFeeDue = classFee + transportCharge;
+      final annualFeeDue = classFee + transportCharge + _booksCharge;
       final draft = StudentDraft(
         admissionId: _admissionId.text,
         fullName: '${_firstName.text.trim()} ${_lastName.text.trim()}'.trim(),
@@ -421,6 +450,7 @@ class _StudentFormPageState extends State<StudentFormPage> {
         medicalNotes: _medicalNotes.text,
         transportOptIn: _transportEnabled,
         transportVillage: _selectedVillage ?? '',
+        booksCharge: _booksCharge,
         annualFeeDue: annualFeeDue,
       );
 
@@ -957,6 +987,99 @@ class _StudentFormPageState extends State<StudentFormPage> {
                     }
                   },
                 ),
+                if (_selectedClassCode != null &&
+                    _selectedClassCode!.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _booksLoading
+                          ? const Color(0xFFF1F5F9)
+                          : Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        if (_booksLoading)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation(
+                                Color(0xFF1F3864),
+                              ),
+                            ),
+                          )
+                        else if (_booksCharge > 0)
+                          const Icon(
+                            Icons.book_outlined,
+                            color: Color(0xFF1F3864),
+                            size: 18,
+                          )
+                        else
+                          const Icon(
+                            Icons.info_outline,
+                            color: Colors.grey,
+                            size: 18,
+                          ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_booksLoading)
+                                Text(
+                                  'Fetching book charge…',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade600,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'Books Charge',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade600,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              const SizedBox(height: 2),
+                              if (_booksLoading)
+                                Text(
+                                  '₹0 (fetching…)',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF1F3864),
+                                  ),
+                                )
+                              else if (_booksCharge > 0)
+                                Text(
+                                  '₹${_booksCharge.round()} will be added to annual fee',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'No book charge configured for this class.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _className,
