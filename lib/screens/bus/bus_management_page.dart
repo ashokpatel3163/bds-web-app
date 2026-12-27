@@ -1296,11 +1296,13 @@ class _FuelTab extends StatefulWidget {
 }
 
 class _FuelTabState extends State<_FuelTab> {
-  final _busCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController();
   final _rateCtrl = TextEditingController();
   final _odoCtrl = TextEditingController();
   final _stationCtrl = TextEditingController();
+  final _busNumberCtrl = TextEditingController();
+  final _driverCtrl = TextEditingController();
+  final _fuelDateCtrl = TextEditingController();
   final _money = NumberFormat.currency(
     locale: 'en_IN',
     symbol: '₹',
@@ -1315,6 +1317,8 @@ class _FuelTabState extends State<_FuelTab> {
   String _busFilter = 'All';
   FuelEntry? _editing;
   String _paymentMode = 'Cash';
+  String _fuelType = 'Diesel';
+  String? _selectedBusNumber;
   VoidCallback? _repoListener;
 
   @override
@@ -1322,6 +1326,7 @@ class _FuelTabState extends State<_FuelTab> {
     super.initState();
     _repoListener = () => setState(() {});
     widget.repo.addListener(_repoListener!);
+    _fuelDateCtrl.text = DateFormat('dd MMM yyyy').format(DateTime.now());
   }
 
   @override
@@ -1329,11 +1334,13 @@ class _FuelTabState extends State<_FuelTab> {
     if (_repoListener != null) {
       widget.repo.removeListener(_repoListener!);
     }
-    _busCtrl.dispose();
     _qtyCtrl.dispose();
     _rateCtrl.dispose();
     _odoCtrl.dispose();
     _stationCtrl.dispose();
+    _busNumberCtrl.dispose();
+    _driverCtrl.dispose();
+    _fuelDateCtrl.dispose();
     super.dispose();
   }
 
@@ -1345,7 +1352,7 @@ class _FuelTabState extends State<_FuelTab> {
       return;
     }
     final bus = widget.repo.buses.firstWhere(
-      (b) => b.number == _busCtrl.text,
+      (b) => b.number == _selectedBusNumber,
       orElse: () => widget.repo.buses.first,
     );
     final driver = widget.repo.driverNameForBus(bus.id);
@@ -1372,8 +1379,9 @@ class _FuelTabState extends State<_FuelTab> {
       rate: rate,
       odometer: odo,
       station: _stationCtrl.text.trim(),
-      date: DateTime.now(),
+      date: DateTime.tryParse(_fuelDateCtrl.text) ?? DateTime.now(),
       paymentMode: _paymentMode,
+      tankType: _fuelType,
     );
     if (_editing == null)
       widget.repo.addFuel(entry);
@@ -1391,23 +1399,29 @@ class _FuelTabState extends State<_FuelTab> {
 
   void _reset() {
     _editing = null;
-    _busCtrl.clear();
+    _selectedBusNumber = null;
+    _stationCtrl.clear();
     _qtyCtrl.clear();
     _rateCtrl.clear();
     _odoCtrl.clear();
-    _stationCtrl.clear();
     _paymentMode = 'Cash';
+    _fuelType = 'Diesel';
   }
 
   void _edit(FuelEntry f) {
     _editing = f;
     final bus = widget.repo.busById(f.busId);
-    _busCtrl.text = bus?.number ?? f.busId;
+    _selectedBusNumber = bus?.number;
+    _busNumberCtrl.text = bus?.number ?? '';
+    _driverCtrl.text = widget.repo.driverNameForBus(bus?.id ?? '');
+    _fuelDateCtrl.text = DateFormat('dd MMM yyyy')
+        .format(f.date ?? DateTime.now());
     _stationCtrl.text = f.station;
     _qtyCtrl.text = f.quantity.toStringAsFixed(1);
     _rateCtrl.text = f.rate.toStringAsFixed(2);
     _odoCtrl.text = f.odometer.toStringAsFixed(0);
     _paymentMode = f.paymentMode;
+    _fuelType = f.tankType.isNotEmpty ? f.tankType : 'Diesel';
   }
 
   void _delete(FuelEntry f) {
@@ -1554,7 +1568,7 @@ class _FuelTabState extends State<_FuelTab> {
                       (s['qty'] as double).toStringAsFixed(1),
                       _pdfMoney.format(s['total'] as double),
                       _pdfMoney.format(s['avgPerEntry'] as double),
-                      (s['mileage'] as double?)?.toStringAsFixed(1) ?? '—',
+                      (s['mileage'] as double?)?.toStringAsFixed(1) ?? '-',
                     ];
                   }).toList(),
                   headerDecoration: pw.BoxDecoration(
@@ -1733,19 +1747,113 @@ class _FuelTabState extends State<_FuelTab> {
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: _busCtrl,
+                        child: DropdownButtonFormField<String>(
+                          value: _selectedBusNumber,
+                          isExpanded: true,
                           decoration: const InputDecoration(
-                            labelText: 'Bus Number (driver auto)',
+                            labelText: 'Select Bus',
                           ),
+                          items: widget.repo.buses
+                              .map((b) => DropdownMenuItem(
+                                    value: b.number,
+                                    child: Text(b.number),
+                                  ))
+                              .toList(),
+                          onChanged: (v) {
+                            setState(() {
+                              _selectedBusNumber = v;
+                              _busNumberCtrl.text = v ?? '';
+                              final bus = widget.repo.buses.firstWhere(
+                                (b) => b.number == v,
+                                orElse: () => widget.repo.buses.first,
+                              );
+                              _driverCtrl.text =
+                                  widget.repo.driverNameForBus(bus.id);
+                            });
+                          },
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _busNumberCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Bus Number (auto)',
+                          ),
+                          readOnly: true,
+                        ),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: _driverCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Assigned Driver (auto)',
+                          ),
+                          readOnly: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
                       Expanded(
                         child: TextField(
                           controller: _stationCtrl,
                           decoration: const InputDecoration(
                             labelText: 'Fuel Station',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _fuelType,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Fuel Type',
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'Diesel',
+                              child: Text('Diesel'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Petrol',
+                              child: Text('Petrol'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'CNG',
+                              child: Text('CNG'),
+                            ),
+                          ],
+                          onChanged: (v) => setState(() => _fuelType = v ?? 'Diesel'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              firstDate: DateTime(2020),
+                              lastDate: DateTime(2030),
+                              initialDate: DateTime.now(),
+                            );
+                            if (picked != null) {
+                              setState(() {
+                                _fuelDateCtrl.text =
+                                    DateFormat('dd MMM yyyy').format(picked);
+                              });
+                            }
+                          },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: _fuelDateCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Fuel Date',
+                                suffixIcon: Icon(Icons.calendar_today),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1788,28 +1896,51 @@ class _FuelTabState extends State<_FuelTab> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: 150,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _paymentMode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Payment Mode',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _paymentMode,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Payment Mode',
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                            DropdownMenuItem(value: 'UPI', child: Text('UPI')),
+                            DropdownMenuItem(
+                              value: 'Bank Transfer',
+                              child: Text('Bank Transfer'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Cheque',
+                              child: Text('Cheque'),
+                            ),
+                          ],
+                          onChanged: (v) => _paymentMode = v ?? 'Cash',
+                        ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'Cash', child: Text('Cash')),
-                        DropdownMenuItem(value: 'UPI', child: Text('UPI')),
-                        DropdownMenuItem(
-                          value: 'Bank Transfer',
-                          child: Text('Bank Transfer'),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: TextEditingController(
+                            text: '₹${((double.tryParse(_qtyCtrl.text) ?? 0) * (double.tryParse(_rateCtrl.text) ?? 0)).toStringAsFixed(0)}',
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Total Amount (auto)',
+                          ),
+                          readOnly: true,
                         ),
-                        DropdownMenuItem(
-                          value: 'Cheque',
-                          child: Text('Cheque'),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          decoration: const InputDecoration(
+                            labelText: 'Receipt No.',
+                          ),
                         ),
-                      ],
-                      onChanged: (v) => _paymentMode = v ?? 'Cash',
-                    ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Text(
