@@ -17,6 +17,7 @@ class AddStaffPage extends StatefulWidget {
 
   final StaffRepository repo;
   final VoidCallback onBack;
+
   /// Non-null ⇒ edit existing staff ([StaffEditPage]).
   final StaffMember? initial;
   final VoidCallback? onSaved;
@@ -79,7 +80,9 @@ class _AddStaffPageState extends State<AddStaffPage> {
       _emergencyPhone.text = ed.emergencyContactPhone;
       _qualification.text = ed.qualification;
       _notes.text = ed.notes;
-      _shiftTiming.text = ed.shiftTiming.isNotEmpty ? ed.shiftTiming : kDefaultStaffShiftTiming;
+      _shiftTiming.text = ed.shiftTiming.isNotEmpty
+          ? ed.shiftTiming
+          : kDefaultStaffShiftTiming;
       _monthlySalary.text = _salaryDigitsForForm(ed.monthlySalary);
       if (ed.joinedOn != null) {
         final j = ed.joinedOn!;
@@ -146,8 +149,12 @@ class _AddStaffPageState extends State<AddStaffPage> {
       if (positions[i] <= threshold) step = i;
     }
 
-    final maxScroll = _scrollController.position.hasContentDimensions ? _scrollController.position.maxScrollExtent : 0.0;
-    final raw = maxScroll <= 0 ? 0.0 : (_scrollController.offset / maxScroll).clamp(0.0, 1.0);
+    final maxScroll = _scrollController.position.hasContentDimensions
+        ? _scrollController.position.maxScrollExtent
+        : 0.0;
+    final raw = maxScroll <= 0
+        ? 0.0
+        : (_scrollController.offset / maxScroll).clamp(0.0, 1.0);
 
     if (step != _activeStep || raw != _progress) {
       setState(() {
@@ -168,7 +175,12 @@ class _AddStaffPageState extends State<AddStaffPage> {
   Future<void> _scrollTo(GlobalKey key) async {
     final ctx = key.currentContext;
     if (ctx == null) return;
-    await Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, alignment: 0.08);
+    await Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      alignment: 0.08,
+    );
   }
 
   Future<void> _pickJoinDate() async {
@@ -213,7 +225,9 @@ class _AddStaffPageState extends State<AddStaffPage> {
       final email = _email.text.trim();
       if (email.isNotEmpty && !email.contains('@')) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid email.')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Enter a valid email.')));
         }
         return;
       }
@@ -222,7 +236,11 @@ class _AddStaffPageState extends State<AddStaffPage> {
       if (pw.isNotEmpty || cw.isNotEmpty) {
         if (pw.length < 8 || pw != cw) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fix password fields or clear both.')));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Fix password fields or clear both.'),
+              ),
+            );
           }
           return;
         }
@@ -257,20 +275,29 @@ class _AddStaffPageState extends State<AddStaffPage> {
         );
         if (err != null) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(err)));
           }
           return;
         }
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Staff updated.')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Staff updated.')));
         widget.onSaved?.call();
         return;
       }
 
-      final (err, newEmployeeId) = await widget.repo.addStaff(draft, portalPassword: pw.isEmpty ? null : pw);
+      final (err, newEmployeeId) = await widget.repo.addStaff(
+        draft,
+        portalPassword: pw.isEmpty ? null : pw,
+      );
       if (err != null) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(err)));
         }
         return;
       }
@@ -279,7 +306,9 @@ class _AddStaffPageState extends State<AddStaffPage> {
       final okMsg = (newEmployeeId != null && newEmployeeId.isNotEmpty)
           ? 'Staff member added. Employee ID: $newEmployeeId'
           : 'Staff member added.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(okMsg)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(okMsg)));
       widget.onBack();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -320,12 +349,18 @@ class _AddStaffPageState extends State<AddStaffPage> {
                 children: [
                   Text(
                     isEdit ? 'Edit staff' : 'Add staff',
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.2),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     isEdit ? 'Update checklist' : 'Onboarding checklist',
-                    style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600, height: 1.3),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.grey.shade600,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ),
@@ -370,9 +405,18 @@ class _AddStaffPageState extends State<AddStaffPage> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.tips_and_updates_outlined, size: 18, color: cs.primary),
+                  Icon(
+                    Icons.tips_and_updates_outlined,
+                    size: 18,
+                    color: cs.primary,
+                  ),
                   const SizedBox(width: 8),
-                  Text('Tips', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                  Text(
+                    'Tips',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -380,7 +424,10 @@ class _AddStaffPageState extends State<AddStaffPage> {
                 isEdit
                     ? 'Portal password is unchanged here — use HR tools or a future reset flow if needed.'
                     : 'Set a portal password so they can sign in later, or leave blank and assign later.',
-                style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade700, height: 1.35),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.grey.shade700,
+                  height: 1.35,
+                ),
               ),
             ],
           ),
@@ -447,7 +494,10 @@ class _AddStaffPageState extends State<AddStaffPage> {
                         child: IconButton(
                           tooltip: 'Back',
                           onPressed: _saving ? null : widget.onBack,
-                          icon: Icon(Icons.arrow_back_rounded, color: cs.primary),
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: cs.primary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -458,14 +508,20 @@ class _AddStaffPageState extends State<AddStaffPage> {
                           children: [
                             Text(
                               isEdit ? 'Edit staff member' : 'Add staff member',
-                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.3),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.3,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               isEdit
                                   ? 'Update employment and contact details — save from the bottom bar.'
                                   : 'Capture details and optionally set their portal password — submit from the bottom bar.',
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor, height: 1.4),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.hintColor,
+                                height: 1.4,
+                              ),
                             ),
                           ],
                         ),
@@ -485,13 +541,22 @@ class _AddStaffPageState extends State<AddStaffPage> {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: cs.primary, width: 1.5),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 14,
+          ),
         ),
       ),
       child: Scaffold(
@@ -514,16 +579,27 @@ class _AddStaffPageState extends State<AddStaffPage> {
                   children: [
                     if (isWide) ...[
                       Padding(
-                        padding: const EdgeInsets.only(left: 20, right: 14, bottom: 16),
+                        padding: const EdgeInsets.only(
+                          left: 20,
+                          right: 14,
+                          bottom: 16,
+                        ),
                         child: SizedBox(width: 320, child: leftSteps),
                       ),
                     ],
                     Expanded(
                       child: ListView(
                         controller: _scrollController,
-                        padding: EdgeInsets.fromLTRB(20, 0, 20, isNarrow ? 110 : 96),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          0,
+                          20,
+                          isNarrow ? 110 : 96,
+                        ),
                         children: [
-                          if (!isNarrow) ...[] else ...[
+                          if (!isNarrow)
+                            ...[]
+                          else ...[
                             leftSteps,
                             const SizedBox(height: 14),
                           ],
@@ -539,7 +615,9 @@ class _AddStaffPageState extends State<AddStaffPage> {
               saving: _saving,
               onBack: widget.onBack,
               onSubmit: _save,
-              submitLabel: widget.initial != null ? 'Save changes' : 'Add to directory',
+              submitLabel: widget.initial != null
+                  ? 'Save changes'
+                  : 'Add to directory',
             ),
           ],
         ),
@@ -560,12 +638,18 @@ class _AddStaffPageState extends State<AddStaffPage> {
             children: [
               Text(
                 'Employee ID is generated automatically when you save.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey.shade700, height: 1.35),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.grey.shade700,
+                  height: 1.35,
+                ),
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _fullName,
-                decoration: const InputDecoration(labelText: 'Full name *', hintText: 'e.g. Ananya Rao'),
+                decoration: const InputDecoration(
+                  labelText: 'Full name *',
+                  hintText: 'e.g. Ananya Rao',
+                ),
                 validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
@@ -573,14 +657,22 @@ class _AddStaffPageState extends State<AddStaffPage> {
                 left: TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Work email *', hintText: 'name@school.edu'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Work email *',
+                    hintText: 'name@school.edu',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
                 right: TextFormField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone *', hintText: '+91 …'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Phone *',
+                    hintText: '+91 …',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
               ),
             ],
@@ -596,13 +688,21 @@ class _AddStaffPageState extends State<AddStaffPage> {
               _TwoCol(
                 left: TextFormField(
                   controller: _department,
-                  decoration: const InputDecoration(labelText: 'Department *', hintText: 'e.g. Science'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Department *',
+                    hintText: 'e.g. Science',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
                 right: TextFormField(
                   controller: _designation,
-                  decoration: const InputDecoration(labelText: 'Designation *', hintText: 'e.g. PGT Physics'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Designation *',
+                    hintText: 'e.g. PGT Physics',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -630,13 +730,16 @@ class _AddStaffPageState extends State<AddStaffPage> {
                     ? InputDecorator(
                         decoration: const InputDecoration(
                           labelText: 'Role',
-                          helperText: 'Account type (teacher/worker) is fixed after creation',
+                          helperText:
+                              'Account type (teacher/worker) is fixed after creation',
                         ),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 4, bottom: 4),
                           child: Text(
                             _role.label,
-                            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       )
@@ -644,11 +747,31 @@ class _AddStaffPageState extends State<AddStaffPage> {
                         initialValue: _role,
                         decoration: const InputDecoration(labelText: 'Role *'),
                         items: const [
-                          DropdownMenuItem(value: StaffRole.teacher, child: Text('Teacher')),
-                          DropdownMenuItem(value: StaffRole.adminStaff, child: Text('Admin')),
-                          DropdownMenuItem(value: StaffRole.support, child: Text('Support')),
+                          DropdownMenuItem(
+                            value: StaffRole.teacher,
+                            child: Text('Teacher'),
+                          ),
+                          DropdownMenuItem(
+                            value: StaffRole.adminStaff,
+                            child: Text('Admin'),
+                          ),
+                          DropdownMenuItem(
+                            value: StaffRole.driver,
+                            child: Text('Driver'),
+                          ),
+                          DropdownMenuItem(
+                            value: StaffRole.support,
+                            child: Text('Support'),
+                          ),
                         ],
-                        onChanged: (v) => setState(() => _role = v ?? StaffRole.teacher),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() {
+                              _role = v;
+                            });
+                          }
+                          print('asljfsldfj${_role.label}');
+                        },
                       ),
                 right: TextFormField(
                   controller: _joinDate,
@@ -684,7 +807,8 @@ class _AddStaffPageState extends State<AddStaffPage> {
               _SubsectionHeading(
                 icon: Icons.family_restroom_outlined,
                 title: 'Guardian / family contact',
-                subtitle: 'Same idea as student admissions — who to reach for personal matters.',
+                subtitle:
+                    'Same idea as student admissions — who to reach for personal matters.',
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -768,11 +892,18 @@ class _AddStaffPageState extends State<AddStaffPage> {
               ),
               if (!isEdit) ...[
                 const SizedBox(height: 20),
-                Text('Portal password', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  'Portal password',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Optional. Min 8 characters. They can use this to sign in to the staff portal when enabled.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _TwoCol(
@@ -783,8 +914,14 @@ class _AddStaffPageState extends State<AddStaffPage> {
                       labelText: 'Password',
                       suffixIcon: IconButton(
                         tooltip: 'Show',
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
                       ),
                     ),
                     validator: _validatePassword,
@@ -796,8 +933,13 @@ class _AddStaffPageState extends State<AddStaffPage> {
                       labelText: 'Confirm password',
                       suffixIcon: IconButton(
                         tooltip: 'Show',
-                        onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
-                        icon: Icon(_obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () =>
+                            setState(() => _obscureConfirm = !_obscureConfirm),
+                        icon: Icon(
+                          _obscureConfirm
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
                       ),
                     ),
                     validator: _validatePassword,
@@ -835,11 +977,19 @@ class _SubsectionHeading extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600, height: 1.35),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.grey.shade600,
+                  height: 1.35,
+                ),
               ),
             ],
           ),
@@ -922,7 +1072,11 @@ class _StaffBottomBar extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0xFFF1F5F9).withValues(alpha: 0.82),
-            border: Border(top: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6))),
+            border: Border(
+              top: BorderSide(
+                color: Colors.grey.shade300.withValues(alpha: 0.6),
+              ),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.05),
@@ -947,17 +1101,25 @@ class _StaffBottomBar extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 14,
+                      ),
                       elevation: saving ? 0 : 2,
                       shadowColor: _green.withValues(alpha: 0.35),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     onPressed: saving ? null : onSubmit,
                     icon: saving
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.check_rounded, size: 22),
                     label: Text(
@@ -976,7 +1138,12 @@ class _StaffBottomBar extends StatelessWidget {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({super.key, required this.title, required this.child, this.trailing});
+  const _SectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
 
   final String title;
   final Widget child;
@@ -1001,7 +1168,12 @@ class _SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const Spacer(),
                 if (trailing != null) trailing!,
               ],
@@ -1025,13 +1197,7 @@ class _TwoCol extends StatelessWidget {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 760;
     if (narrow) {
-      return Column(
-        children: [
-          left,
-          const SizedBox(height: 12),
-          right,
-        ],
-      );
+      return Column(children: [left, const SizedBox(height: 12), right]);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1060,7 +1226,11 @@ class _Pill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w900,
+          fontSize: 11,
+        ),
       ),
     );
   }
@@ -1094,7 +1264,9 @@ class _StepItem extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: active ? cs.primary.withValues(alpha: 0.25) : Colors.transparent,
+            color: active
+                ? cs.primary.withValues(alpha: 0.25)
+                : Colors.transparent,
           ),
         ),
         child: Material(
@@ -1135,7 +1307,16 @@ class _StepItem extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 13.5))),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: fg,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

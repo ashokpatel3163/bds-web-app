@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../staff/staff_finance_tab.dart';
 import '../../staff/staff_repository.dart';
 import '../common/profile_detail_widgets.dart';
 import 'staff_attendance_tab.dart';
@@ -202,12 +203,7 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
           },
         );
       case 1:
-        return ProfilePlaceholderPanel(
-          icon: Icons.account_balance_wallet_outlined,
-          title: 'Finance & payroll',
-          body:
-              'Salary bands, advances, reimbursements and payslips can plug in here. For now this screen is a structured placeholder so finance workflows stay consistent with the rest of the app.',
-        );
+        return StaffFinanceTab(repo: widget.repo, member: m);
       case 2:
         return StaffAttendanceTab(repo: widget.repo, vendorCode: m.id);
       case 3:

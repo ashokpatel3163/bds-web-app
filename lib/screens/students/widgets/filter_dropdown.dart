@@ -35,11 +35,17 @@ class FilterDropdown extends StatelessWidget {
       return SizedBox(
         height: height,
         child: Theme(
-          data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact),
+          data: Theme.of(
+            context,
+          ).copyWith(visualDensity: VisualDensity.compact),
           child: DropdownButtonFormField<String>(
             initialValue: effective,
             isExpanded: true,
-            style: TextStyle(fontSize: 13, height: 1.1, color: Colors.grey.shade900),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.1,
+              color: Colors.grey.shade900,
+            ),
             decoration: InputDecoration(
               labelText: label,
               floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -50,10 +56,17 @@ class FilterDropdown extends StatelessWidget {
                 color: Colors.grey.shade700,
               ),
               isDense: true,
-              contentPadding: EdgeInsets.fromLTRB(padH, padTop, padH - 2, padBottom),
+              contentPadding: EdgeInsets.fromLTRB(
+                padH,
+                padTop,
+                padH - 2,
+                padBottom,
+              ),
               filled: true,
               fillColor: Colors.grey.shade50,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: Colors.grey.shade300),
@@ -64,7 +77,12 @@ class FilterDropdown extends StatelessWidget {
               ),
             ),
             items: options
-                .map((o) => DropdownMenuItem(value: o, child: Text(o, overflow: TextOverflow.ellipsis)))
+                .map(
+                  (o) => DropdownMenuItem(
+                    value: o,
+                    child: Text(o, overflow: TextOverflow.ellipsis),
+                  ),
+                )
                 .toList(),
             onChanged: (v) {
               if (v != null) onChanged(v);
@@ -76,8 +94,16 @@ class FilterDropdown extends StatelessWidget {
 
     return DropdownButtonFormField<String>(
       initialValue: effective,
+      isExpanded: true,
       decoration: InputDecoration(labelText: label),
-      items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
+      items: options
+          .map(
+            (o) => DropdownMenuItem(
+              value: o,
+              child: Text(o, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(),
       onChanged: (v) {
         if (v != null) onChanged(v);
       },

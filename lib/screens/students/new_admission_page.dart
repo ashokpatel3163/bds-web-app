@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../classes/school_class_repository.dart';
 import '../../students/student_repository.dart';
+import '../transport/village_transport_charges_page.dart';
 
 /// Section is stored on the student profile as one of these (add + view).
 const _kStudentSectionOptions = ['A', 'B', 'C', 'D'];
@@ -81,6 +82,7 @@ class _StudentFormPageState extends State<StudentFormPage> {
   final _academicKey = GlobalKey();
   final _guardianKey = GlobalKey();
   final _medicalKey = GlobalKey();
+  final _transportKey = GlobalKey();
 
   final _admissionId = TextEditingController();
   final _firstName = TextEditingController();
@@ -115,6 +117,8 @@ class _StudentFormPageState extends State<StudentFormPage> {
 
   /// One of [_kStudentSectionOptions].
   String _section = 'A';
+  bool _transportEnabled = false;
+  String? _selectedVillage;
 
   @override
   void initState() {
@@ -134,11 +138,17 @@ class _StudentFormPageState extends State<StudentFormPage> {
         _className.text = initial.className;
         _section = _normalizeStudentSection(initial.section);
         _rollNo.text = initial.rollNo;
-        _status = initial.enrollmentStatus.isEmpty ? _status : initial.enrollmentStatus;
-        _admissionYear.text = initial.admissionYear.isEmpty ? _admissionYear.text : initial.admissionYear;
+        _status = initial.enrollmentStatus.isEmpty
+            ? _status
+            : initial.enrollmentStatus;
+        _admissionYear.text = initial.admissionYear.isEmpty
+            ? _admissionYear.text
+            : initial.admissionYear;
         _previousInstitution.text = initial.previousInstitution;
         _lastGradeCompleted.text = initial.lastGradeCompleted;
-        _annualFeeDue.text = initial.annualFeeDue > 0 ? initial.annualFeeDue.round().toString() : '';
+        _annualFeeDue.text = initial.annualFeeDue > 0
+            ? initial.annualFeeDue.round().toString()
+            : '';
         _guardianName.text = initial.guardianName;
         _guardianRelation.text = initial.guardianRelation;
         _guardianEmail.text = initial.guardianEmail;
@@ -251,6 +261,7 @@ class _StudentFormPageState extends State<StudentFormPage> {
       _dyFor(_academicKey),
       _dyFor(_guardianKey),
       _dyFor(_medicalKey),
+      _dyFor(_transportKey),
     ];
 
     // Ignore until layout is ready.
@@ -263,8 +274,12 @@ class _StudentFormPageState extends State<StudentFormPage> {
       if (positions[i] <= threshold) step = i;
     }
 
-    final maxScroll = _scrollController.position.hasContentDimensions ? _scrollController.position.maxScrollExtent : 0.0;
-    final raw = maxScroll <= 0 ? 0.0 : (_scrollController.offset / maxScroll).clamp(0.0, 1.0);
+    final maxScroll = _scrollController.position.hasContentDimensions
+        ? _scrollController.position.maxScrollExtent
+        : 0.0;
+    final raw = maxScroll <= 0
+        ? 0.0
+        : (_scrollController.offset / maxScroll).clamp(0.0, 1.0);
 
     if (step != _activeStep || raw != _progress) {
       setState(() {
@@ -286,7 +301,12 @@ class _StudentFormPageState extends State<StudentFormPage> {
   Future<void> _scrollTo(GlobalKey key) async {
     final ctx = key.currentContext;
     if (ctx == null) return;
-    await Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, alignment: 0.08);
+    await Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      alignment: 0.08,
+    );
   }
 
   Future<void> _pickDob() async {
@@ -311,21 +331,31 @@ class _StudentFormPageState extends State<StudentFormPage> {
       final email = _email.text.trim();
       if (email.isNotEmpty && !email.contains('@')) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid student email.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Enter a valid student email.')),
+          );
         }
         return;
       }
       final guardianPhone = _guardianPhone.text.trim();
       if (guardianPhone.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardian mobile number is required.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Guardian mobile number is required.'),
+            ),
+          );
           await _scrollTo(_guardianKey);
         }
         return;
       }
       if (!RegExp(r'^[6-9]\d{9}$').hasMatch(guardianPhone)) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid 10-digit guardian mobile number.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Enter a valid 10-digit guardian mobile number.'),
+            ),
+          );
           await _scrollTo(_guardianKey);
         }
         return;
@@ -333,14 +363,39 @@ class _StudentFormPageState extends State<StudentFormPage> {
       final guardianEmail = _guardianEmail.text.trim();
       if (guardianEmail.isNotEmpty && !guardianEmail.contains('@')) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid guardian email or leave it empty.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Enter a valid guardian email or leave it empty.'),
+            ),
+          );
         }
         return;
       }
 
-      final annualFeeDue = widget.mode == StudentFormMode.create
-          ? 0.0
-          : (double.tryParse(_annualFeeDue.text.trim()) ?? 0);
+      // Resolve annual fee from class master; fall back to manual input on edit.
+      final classFee = await widget.classRepo.resolveAnnualFeeFromClassMaster(
+        schoolClassCode: _selectedClassCode ?? '',
+        className: _className.text.trim(),
+        fallbackAnnualFeeDue: widget.mode == StudentFormMode.create
+            ? 0.0
+            : (double.tryParse(_annualFeeDue.text.trim()) ?? 0),
+      );
+
+      // Add transport charge when transport is opted in.
+      double transportCharge = 0.0;
+      if (_transportEnabled &&
+          _selectedVillage != null &&
+          _selectedVillage!.isNotEmpty) {
+        final village = VillageTransportData.villages.firstWhere(
+          (v) => v['name'] == _selectedVillage,
+          orElse: () => <String, dynamic>{},
+        );
+        if (village.isNotEmpty) {
+          transportCharge = (village['yearly'] as num?)?.toDouble() ?? 0.0;
+        }
+      }
+
+      final annualFeeDue = classFee + transportCharge;
       final draft = StudentDraft(
         admissionId: _admissionId.text,
         fullName: '${_firstName.text.trim()} ${_lastName.text.trim()}'.trim(),
@@ -364,6 +419,8 @@ class _StudentFormPageState extends State<StudentFormPage> {
         phone: _guardianPhone.text,
         address: _address.text,
         medicalNotes: _medicalNotes.text,
+        transportOptIn: _transportEnabled,
+        transportVillage: _selectedVillage ?? '',
         annualFeeDue: annualFeeDue,
       );
 
@@ -375,7 +432,13 @@ class _StudentFormPageState extends State<StudentFormPage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.mode == StudentFormMode.create ? 'Student added successfully.' : 'Student updated.')),
+        SnackBar(
+          content: Text(
+            widget.mode == StudentFormMode.create
+                ? 'Student added successfully.'
+                : 'Student updated.',
+          ),
+        ),
       );
       widget.onSaved();
     } finally {
@@ -413,7 +476,9 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
-                isCreate ? Icons.person_add_alt_1_rounded : Icons.edit_note_rounded,
+                isCreate
+                    ? Icons.person_add_alt_1_rounded
+                    : Icons.edit_note_rounded,
                 color: cs.primary,
                 size: 24,
               ),
@@ -425,12 +490,18 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 children: [
                   Text(
                     pageTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.2),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     isCreate ? 'Registry checklist' : 'Student record',
-                    style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600, height: 1.3),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.grey.shade600,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ),
@@ -475,17 +546,25 @@ class _StudentFormPageState extends State<StudentFormPage> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.tips_and_updates_outlined, size: 18, color: cs.primary),
+                  Icon(
+                    Icons.tips_and_updates_outlined,
+                    size: 18,
+                    color: cs.primary,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Guidelines',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               const _Guideline(text: 'Use legal naming conventions.'),
-              const _Guideline(text: 'High-resolution profile photo recommended.'),
+              const _Guideline(
+                text: 'High-resolution profile photo recommended.',
+              ),
               const _Guideline(text: 'Verify academic records/transcripts.'),
             ],
           ),
@@ -552,7 +631,10 @@ class _StudentFormPageState extends State<StudentFormPage> {
                         child: IconButton(
                           tooltip: 'Back',
                           onPressed: _saving ? null : widget.onBack,
-                          icon: Icon(Icons.arrow_back_rounded, color: cs.primary),
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: cs.primary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -594,13 +676,22 @@ class _StudentFormPageState extends State<StudentFormPage> {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: cs.primary, width: 1.5),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 14,
+          ),
         ),
       ),
       child: Scaffold(
@@ -615,45 +706,54 @@ class _StudentFormPageState extends State<StudentFormPage> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: _AnimatedProgressRail(progress: _progress),
             ),
-          // Scrollable content
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (isWide) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(left: 20, right: 14, bottom: 16),
-                      child: SizedBox(width: 320, child: leftSteps),
+            // Scrollable content
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isWide) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: 20,
+                          right: 14,
+                          bottom: 16,
+                        ),
+                        child: SizedBox(width: 320, child: leftSteps),
+                      ),
+                    ],
+                    Expanded(
+                      child: ListView(
+                        controller: _scrollController,
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          0,
+                          20,
+                          isNarrow ? 110 : 96,
+                        ),
+                        children: [
+                          if (!isWide) ...[
+                            leftSteps,
+                            const SizedBox(height: 14),
+                          ],
+                          _buildFormSections(),
+                        ],
+                      ),
                     ),
                   ],
-                  Expanded(
-                    child: ListView(
-                      controller: _scrollController,
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, isNarrow ? 110 : 96),
-                      children: [
-                        if (!isWide) ...[
-                          leftSteps,
-                          const SizedBox(height: 14),
-                        ],
-                        _buildFormSections(),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          // Single primary submit — only here (not duplicated in header)
-          _BottomActionBar(
-            saving: _saving,
-            primaryLabel: isCreate ? 'Submit admission' : 'Save changes',
-            onBack: widget.onBack,
-            onSubmit: _save,
-          ),
-        ],
-      ),
+            // Single primary submit — only here (not duplicated in header)
+            _BottomActionBar(
+              saving: _saving,
+              primaryLabel: isCreate ? 'Submit admission' : 'Save changes',
+              onBack: widget.onBack,
+              onSubmit: _save,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -674,13 +774,21 @@ class _StudentFormPageState extends State<StudentFormPage> {
                     _TwoCol(
                       left: TextFormField(
                         controller: _firstName,
-                        decoration: const InputDecoration(labelText: 'First name *', hintText: 'e.g. Julian'),
-                        validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                        decoration: const InputDecoration(
+                          labelText: 'First name *',
+                          hintText: 'e.g. Julian',
+                        ),
+                        validator: (v) =>
+                            (v ?? '').trim().isEmpty ? 'Required' : null,
                       ),
                       right: TextFormField(
                         controller: _lastName,
-                        decoration: const InputDecoration(labelText: 'Last name *', hintText: 'e.g. Sterling'),
-                        validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Last name *',
+                          hintText: 'e.g. Sterling',
+                        ),
+                        validator: (v) =>
+                            (v ?? '').trim().isEmpty ? 'Required' : null,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -697,14 +805,27 @@ class _StudentFormPageState extends State<StudentFormPage> {
                       ),
                       right: DropdownButtonFormField<String>(
                         initialValue: _gender,
-                        decoration: const InputDecoration(labelText: 'Gender identity'),
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Gender identity',
+                        ),
                         items: const [
                           DropdownMenuItem(value: 'Male', child: Text('Male')),
-                          DropdownMenuItem(value: 'Female', child: Text('Female')),
-                          DropdownMenuItem(value: 'Other', child: Text('Other')),
-                          DropdownMenuItem(value: 'Prefer not to say', child: Text('Prefer not to say')),
+                          DropdownMenuItem(
+                            value: 'Female',
+                            child: Text('Female'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Other',
+                            child: Text('Other'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Prefer not to say',
+                            child: Text('Prefer not to say'),
+                          ),
                         ],
-                        onChanged: (v) => setState(() => _gender = v ?? 'Prefer not to say'),
+                        onChanged: (v) =>
+                            setState(() => _gender = v ?? 'Prefer not to say'),
                       ),
                     ),
                   ],
@@ -714,8 +835,11 @@ class _StudentFormPageState extends State<StudentFormPage> {
               _TwoCol(
                 left: TextFormField(
                   controller: _admissionId,
-                  decoration: const InputDecoration(labelText: 'Admission ID *'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Admission ID *',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
                 right: TextFormField(
                   controller: _email,
@@ -725,7 +849,10 @@ class _StudentFormPageState extends State<StudentFormPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _address,
-                decoration: const InputDecoration(labelText: 'Residential address', hintText: 'Street, Building, Unit Number...'),
+                decoration: const InputDecoration(
+                  labelText: 'Residential address',
+                  hintText: 'Street, Building, Unit Number...',
+                ),
                 minLines: 1,
                 maxLines: 3,
               ),
@@ -733,11 +860,17 @@ class _StudentFormPageState extends State<StudentFormPage> {
               _TwoCol(
                 left: TextFormField(
                   controller: _nationality,
-                  decoration: const InputDecoration(labelText: 'Nationality', hintText: 'e.g. British'),
+                  decoration: const InputDecoration(
+                    labelText: 'Nationality',
+                    hintText: 'e.g. British',
+                  ),
                 ),
                 right: TextFormField(
                   controller: _languages,
-                  decoration: const InputDecoration(labelText: 'Language(s) spoken', hintText: 'e.g. English, French'),
+                  decoration: const InputDecoration(
+                    labelText: 'Language(s) spoken',
+                    hintText: 'e.g. English, French',
+                  ),
                 ),
               ),
             ],
@@ -755,7 +888,10 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 widget.mode == StudentFormMode.create
                     ? 'Pick a school class from Classes & setup. Section A–D is for grouping only. Annual fee can be set when you edit the student.'
                     : 'Pick a school class from Classes & setup. Tuition fee is not filled automatically — enter it below. Section A–D is for grouping only.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey.shade700, height: 1.35),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Colors.grey.shade700,
+                  height: 1.35,
+                ),
               ),
               const SizedBox(height: 12),
               if (_classesLoading)
@@ -765,9 +901,13 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 )
               else if (_classes.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
-                  key: ValueKey<String>('school-class-${_selectedClassCode ?? 'none'}'),
+                  key: ValueKey<String>(
+                    'school-class-${_selectedClassCode ?? 'none'}',
+                  ),
                   initialValue: _selectedClassCode,
-                  decoration: const InputDecoration(labelText: 'School class *'),
+                  decoration: const InputDecoration(
+                    labelText: 'School class *',
+                  ),
                   items: [
                     for (final c in _classes)
                       DropdownMenuItem(
@@ -775,7 +915,8 @@ class _StudentFormPageState extends State<StudentFormPage> {
                         child: Text(c.displayLabel),
                       ),
                   ],
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Select a class' : null,
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Select a class' : null,
                   onChanged: (v) async {
                     setState(() {
                       _selectedClassCode = v;
@@ -787,14 +928,16 @@ class _StudentFormPageState extends State<StudentFormPage> {
                         widget.studentId != null &&
                         v != null &&
                         v.isNotEmpty) {
-                      final fee = double.tryParse(_annualFeeDue.text.trim()) ?? 0;
+                      final fee =
+                          double.tryParse(_annualFeeDue.text.trim()) ?? 0;
                       try {
-                        await widget.repo.mergeStudentProfile(widget.studentId!, {
-                          'schoolClassCode': v,
-                          'className': _className.text.trim(),
-                          'section': _section,
-                          'annualFeeDue': fee,
-                        });
+                        await widget.repo
+                            .mergeStudentProfile(widget.studentId!, {
+                              'schoolClassCode': v,
+                              'className': _className.text.trim(),
+                              'section': _section,
+                              'annualFeeDue': fee,
+                            });
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Class saved.')),
@@ -803,7 +946,11 @@ class _StudentFormPageState extends State<StudentFormPage> {
                       } catch (_) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Could not save class. Use Save at the bottom.')),
+                            const SnackBar(
+                              content: Text(
+                                'Could not save class. Use Save at the bottom.',
+                              ),
+                            ),
                           );
                         }
                       }
@@ -813,7 +960,9 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _className,
-                  readOnly: _selectedClassCode != null && _selectedClassCode!.isNotEmpty,
+                  readOnly:
+                      _selectedClassCode != null &&
+                      _selectedClassCode!.isNotEmpty,
                   decoration: const InputDecoration(
                     labelText: 'Class name (from selection)',
                     hintText: 'Filled from class master',
@@ -824,8 +973,12 @@ class _StudentFormPageState extends State<StudentFormPage> {
               ] else ...[
                 TextFormField(
                   controller: _className,
-                  decoration: const InputDecoration(labelText: 'Class name *', hintText: 'e.g. Class 5'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Class name *',
+                    hintText: 'e.g. Class 5',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
                 const SizedBox(height: 12),
                 _sectionDropdown(),
@@ -845,7 +998,9 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 _TwoCol(
                   left: TextFormField(
                     controller: _annualFeeDue,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Total annual fee (₹) *',
                       hintText: 'Enter manually',
@@ -855,11 +1010,18 @@ class _StudentFormPageState extends State<StudentFormPage> {
                       final fee = double.tryParse(_annualFeeDue.text.trim());
                       if (fee == null || fee < 0) return;
                       try {
-                        await widget.repo.mergeStudentProfile(widget.studentId!, {'annualFeeDue': fee});
+                        await widget.repo.mergeStudentProfile(
+                          widget.studentId!,
+                          {'annualFeeDue': fee},
+                        );
                       } catch (_) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Could not save fee. Use Save at the bottom.')),
+                            const SnackBar(
+                              content: Text(
+                                'Could not save fee. Use Save at the bottom.',
+                              ),
+                            ),
                           );
                         }
                       }
@@ -875,7 +1037,10 @@ class _StudentFormPageState extends State<StudentFormPage> {
                     decoration: const InputDecoration(labelText: 'Medium *'),
                     items: const [
                       DropdownMenuItem(value: 'Hindi', child: Text('Hindi')),
-                      DropdownMenuItem(value: 'English', child: Text('English')),
+                      DropdownMenuItem(
+                        value: 'English',
+                        child: Text('English'),
+                      ),
                     ],
                     onChanged: (v) => setState(() => _medium = v ?? 'English'),
                   ),
@@ -884,15 +1049,25 @@ class _StudentFormPageState extends State<StudentFormPage> {
               _TwoCol(
                 left: TextFormField(
                   controller: _rollNo,
-                  decoration: const InputDecoration(labelText: 'Roll number (optional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Roll number (optional)',
+                  ),
                 ),
                 right: DropdownButtonFormField<String>(
                   initialValue: _status,
-                  decoration: const InputDecoration(labelText: 'Enrollment status'),
+                  decoration: const InputDecoration(
+                    labelText: 'Enrollment status',
+                  ),
                   items: const [
                     DropdownMenuItem(value: 'Active', child: Text('Active')),
-                    DropdownMenuItem(value: 'On Leave', child: Text('On Leave')),
-                    DropdownMenuItem(value: 'Probation', child: Text('Probation')),
+                    DropdownMenuItem(
+                      value: 'On Leave',
+                      child: Text('On Leave'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'Probation',
+                      child: Text('Probation'),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _status = v ?? 'Active'),
                 ),
@@ -900,11 +1075,21 @@ class _StudentFormPageState extends State<StudentFormPage> {
               const SizedBox(height: 12),
               _TwoCol(
                 left: DropdownButtonFormField<String>(
-                  initialValue: _admissionYear.text.trim().isEmpty ? '${DateTime.now().year}' : _admissionYear.text.trim(),
-                  decoration: const InputDecoration(labelText: 'Admission year'),
-                  items: List.generate(8, (i) => (DateTime.now().year - i).toString())
-                      .map((y) => DropdownMenuItem(value: y, child: Text(y)))
-                      .toList(growable: false),
+                  initialValue: _admissionYear.text.trim().isEmpty
+                      ? '${DateTime.now().year}'
+                      : _admissionYear.text.trim(),
+                  decoration: const InputDecoration(
+                    labelText: 'Admission year',
+                  ),
+                  items:
+                      List.generate(
+                            8,
+                            (i) => (DateTime.now().year - i).toString(),
+                          )
+                          .map(
+                            (y) => DropdownMenuItem(value: y, child: Text(y)),
+                          )
+                          .toList(growable: false),
                   onChanged: (v) {
                     _admissionYear.text = v ?? '';
                     setState(() {});
@@ -912,13 +1097,17 @@ class _StudentFormPageState extends State<StudentFormPage> {
                 ),
                 right: TextFormField(
                   controller: _lastGradeCompleted,
-                  decoration: const InputDecoration(labelText: 'Last grade completed'),
+                  decoration: const InputDecoration(
+                    labelText: 'Last grade completed',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _previousInstitution,
-                decoration: const InputDecoration(labelText: 'Previous institution'),
+                decoration: const InputDecoration(
+                  labelText: 'Previous institution',
+                ),
               ),
             ],
           ),
@@ -933,16 +1122,24 @@ class _StudentFormPageState extends State<StudentFormPage> {
               _TwoCol(
                 left: TextFormField(
                   controller: _guardianName,
-                  decoration: const InputDecoration(labelText: 'Primary guardian name *'),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Primary guardian name *',
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Required' : null,
                 ),
                 right: DropdownButtonFormField<String>(
-                  initialValue: (_guardianRelation.text.trim().isEmpty) ? 'Mother' : _guardianRelation.text.trim(),
+                  initialValue: (_guardianRelation.text.trim().isEmpty)
+                      ? 'Mother'
+                      : _guardianRelation.text.trim(),
                   decoration: const InputDecoration(labelText: 'Relationship'),
                   items: const [
                     DropdownMenuItem(value: 'Mother', child: Text('Mother')),
                     DropdownMenuItem(value: 'Father', child: Text('Father')),
-                    DropdownMenuItem(value: 'Guardian', child: Text('Guardian')),
+                    DropdownMenuItem(
+                      value: 'Guardian',
+                      child: Text('Guardian'),
+                    ),
                     DropdownMenuItem(value: 'Other', child: Text('Other')),
                   ],
                   onChanged: (v) {
@@ -997,6 +1194,155 @@ class _StudentFormPageState extends State<StudentFormPage> {
             maxLines: 5,
           ),
         ),
+        const SizedBox(height: 14),
+        _SectionCard(
+          key: _transportKey,
+          title: '05. Transport Details',
+          trailing: const _Pill(text: 'OPTIONAL'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.directions_bus,
+                          size: 16,
+                          color: Color(0xFF1F3864),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Does the student need school transport?',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Radio<bool>(
+                          value: false,
+                          groupValue: _transportEnabled,
+                          onChanged: (v) => setState(() {
+                            _transportEnabled = false;
+                            _selectedVillage = null;
+                          }),
+                        ),
+                        const Text(
+                          'No',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 24),
+                        Radio<bool>(
+                          value: true,
+                          groupValue: _transportEnabled,
+                          onChanged: (v) =>
+                              setState(() => _transportEnabled = true),
+                        ),
+                        const Text(
+                          'Yes',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (_transportEnabled) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Select Village',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedVillage,
+                        decoration: const InputDecoration(
+                          labelText: 'Village',
+                          hintText: 'Select village',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Ramseen',
+                            child: Text('Ramseen'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Jaswantpura',
+                            child: Text('Jaswantpura'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Bhinmal',
+                            child: Text('Bhinmal'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Jalore',
+                            child: Text('Jalore'),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => _selectedVillage = v),
+                        validator: (v) =>
+                            _transportEnabled && (v == null || v.isEmpty)
+                            ? 'Select a village'
+                            : null,
+                      ),
+                      if (_selectedVillage != null) ...[
+                        const SizedBox(height: 10),
+                        Divider(height: 1, color: Colors.grey.shade200),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.attach_money,
+                              size: 16,
+                              color: Color(0xFF1F3864),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Transport charge will be added to fees for $_selectedVillage.',
+                                style: TextStyle(
+                                  color: Colors.grey.shade700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1017,11 +1363,17 @@ class _StudentFormPageState extends State<StudentFormPage> {
         setState(() => _section = v);
         if (widget.mode == StudentFormMode.edit && widget.studentId != null) {
           try {
-            await widget.repo.mergeStudentProfile(widget.studentId!, {'section': v});
+            await widget.repo.mergeStudentProfile(widget.studentId!, {
+              'section': v,
+            });
           } catch (_) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not save section. Use Save at the bottom.')),
+                const SnackBar(
+                  content: Text(
+                    'Could not save section. Use Save at the bottom.',
+                  ),
+                ),
               );
             }
           }
@@ -1054,7 +1406,11 @@ class _BottomActionBar extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0xFFF1F5F9).withValues(alpha: 0.82),
-            border: Border(top: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6))),
+            border: Border(
+              top: BorderSide(
+                color: Colors.grey.shade300.withValues(alpha: 0.6),
+              ),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.05),
@@ -1079,10 +1435,15 @@ class _BottomActionBar extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: _submitGreen,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 14,
+                      ),
                       elevation: saving ? 0 : 2,
                       shadowColor: _submitGreen.withValues(alpha: 0.35),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     onPressed: saving ? null : onSubmit,
                     icon: saving
@@ -1111,7 +1472,12 @@ class _BottomActionBar extends StatelessWidget {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({super.key, required this.title, required this.child, this.trailing});
+  const _SectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
 
   final String title;
   final Widget child;
@@ -1136,7 +1502,12 @@ class _SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const Spacer(),
                 if (trailing != null) trailing!,
               ],
@@ -1160,13 +1531,7 @@ class _TwoCol extends StatelessWidget {
   Widget build(BuildContext context) {
     final isNarrow = MediaQuery.of(context).size.width < 760;
     if (isNarrow) {
-      return Column(
-        children: [
-          left,
-          const SizedBox(height: 12),
-          right,
-        ],
-      );
+      return Column(children: [left, const SizedBox(height: 12), right]);
     }
     return Row(
       children: [
@@ -1206,7 +1571,9 @@ class _StepItem extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: active ? cs.primary.withValues(alpha: 0.25) : Colors.transparent,
+            color: active
+                ? cs.primary.withValues(alpha: 0.25)
+                : Colors.transparent,
           ),
         ),
         child: Material(
@@ -1247,7 +1614,16 @@ class _StepItem extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 13.5))),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: fg,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1274,7 +1650,11 @@ class _Pill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, fontSize: 11),
+        style: TextStyle(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.w900,
+          fontSize: 11,
+        ),
       ),
     );
   }
@@ -1301,9 +1681,19 @@ class _PhotoUploadCard extends StatelessWidget {
               children: [
                 Icon(Icons.add_a_photo_outlined, color: Colors.grey.shade600),
                 const SizedBox(height: 8),
-                Text('Upload photo', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  'Upload photo',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text('JPG/PNG', style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600)),
+                Text(
+                  'JPG/PNG',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1324,7 +1714,11 @@ class _Guideline extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          const Icon(Icons.check_circle_outline, size: 18, color: Color(0xFF0F8A5F)),
+          const Icon(
+            Icons.check_circle_outline,
+            size: 18,
+            color: Color(0xFF0F8A5F),
+          ),
           const SizedBox(width: 8),
           Expanded(child: Text(text)),
         ],
@@ -1367,10 +1761,7 @@ class _AnimatedProgressRail extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [
-                                cs.primary,
-                                const Color(0xFF0D9488),
-                              ],
+                              colors: [cs.primary, const Color(0xFF0D9488)],
                             ),
                           ),
                         ),
@@ -1386,4 +1777,3 @@ class _AnimatedProgressRail extends StatelessWidget {
     );
   }
 }
-

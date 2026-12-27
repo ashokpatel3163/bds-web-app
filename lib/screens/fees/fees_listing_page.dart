@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../fees/fee_repository.dart';
-import '../common/roster_toolbar_helpers.dart' show
-    pickRosterDate,
-    rosterFiltersButton,
-    rosterSearchButton,
-    rosterSearchField,
-    rosterToolbarHeightFor,
-    RosterFilterDateRow,
-    RosterFilterPopupActions,
-    showAnchoredFilterPopup;
+import '../common/roster_toolbar_helpers.dart'
+    show
+        pickRosterDate,
+        rosterFiltersButton,
+        rosterSearchButton,
+        rosterSearchField,
+        rosterToolbarHeightFor,
+        RosterFilterDateRow,
+        RosterFilterPopupActions,
+        showAnchoredFilterPopup;
 import '../common/school_roster_listing.dart';
 import '../students/widgets/filter_dropdown.dart';
 import 'fee_receipt_dialog.dart';
@@ -121,7 +122,9 @@ class _FeesListingPageState extends State<FeesListingPage> {
               children: [
                 Text(
                   'Filters',
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 RosterFilterDateRow(
@@ -144,7 +147,11 @@ class _FeesListingPageState extends State<FeesListingPage> {
                 FilterDropdown(
                   label: 'Sort',
                   value: sort,
-                  options: const ['Newest first', 'Amount (high)', 'Receipt no.'],
+                  options: const [
+                    'Newest first',
+                    'Amount (high)',
+                    'Receipt no.',
+                  ],
                   onChanged: (v) => setDialog(() => sort = v),
                 ),
                 const SizedBox(height: 20),
@@ -161,7 +168,9 @@ class _FeesListingPageState extends State<FeesListingPage> {
                       _sortLabel = sort;
                       _paidFrom = from;
                       _paidTo = to;
-                      if (_paidFrom != null && _paidTo != null && _paidFrom!.isAfter(_paidTo!)) {
+                      if (_paidFrom != null &&
+                          _paidTo != null &&
+                          _paidFrom!.isAfter(_paidTo!)) {
                         final a = _paidFrom;
                         _paidFrom = _paidTo;
                         _paidTo = a;
@@ -188,14 +197,14 @@ class _FeesListingPageState extends State<FeesListingPage> {
       stream: widget.repo.watchFees(),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
 
         final all = snap.data!;
         final years = <String>{
           for (final f in all)
             if (f.paidOn != null) '${f.paidOn!.year}',
-        }.toList()
-          ..sort((a, b) => b.compareTo(a));
+        }.toList()..sort((a, b) => b.compareTo(a));
         final yearOptions = <String>[
           'All years',
           ...years.where((y) => y != 'All years'),
@@ -203,7 +212,9 @@ class _FeesListingPageState extends State<FeesListingPage> {
 
         final filtered = _filterAndSort(all);
         final total = filtered.length;
-        final totalPages = total == 0 ? 1 : ((total + _pageSize - 1) / _pageSize).ceil();
+        final totalPages = total == 0
+            ? 1
+            : ((total + _pageSize - 1) / _pageSize).ceil();
         final pageIdx = total == 0 ? 0 : _pageIndex.clamp(0, totalPages - 1);
         final start = pageIdx * _pageSize;
         final pageRows = filtered.skip(start).take(_pageSize).toList();
@@ -294,118 +305,180 @@ class _FeesListingPageState extends State<FeesListingPage> {
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final tableW = math.max(c.maxWidth, 1100.0);
-                    return Scrollbar(
-                      thumbVisibility: c.maxWidth < 1100,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: tableW,
-                          height: c.maxHeight,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
-                                SchoolTableHeaderRow(
-                                  cells: [
-                                    _hCell('Paid', flex: 2),
-                                    _hCell('Receipt', flex: 2),
-                                    _hCell('Student', flex: 3),
-                                    _hCell('Admission', flex: 2),
-                                    _hCell('Class / Sec', flex: 2),
-                                    _hCell('Amount', flex: 2),
-                                    _hCell('Particulars', flex: 3),
-                                    SizedBox(width: 88, child: _hText('Action')),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: pageRows.isEmpty
-                                      ? Center(
-                                          child: Text(
-                                            'No fee receipts match your filters.',
-                                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor),
-                                          ),
-                                        )
-                                      : ListView.separated(
-                                          itemCount: pageRows.length,
-                                          separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
-                                          itemBuilder: (context, i) {
-                                            final f = pageRows[i];
-                                            final paid = f.paidOn != null ? _dateFmt.format(f.paidOn!) : '—';
-                                            final cls = f.className.isEmpty && f.section.isEmpty
-                                                ? '—'
-                                                : '${f.className}${f.section.isNotEmpty ? ' / ${f.section}' : ''}';
-                                            return Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Expanded(flex: 2, child: Text(paid, style: const TextStyle(fontSize: 13))),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      f.receiptNo,
-                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(f.studentName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                                        if (f.notes.isNotEmpty)
-                                                          Text(
-                                                            f.notes,
-                                                            maxLines: 1,
-                                                            overflow: TextOverflow.ellipsis,
-                                                            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      f.admissionId.isEmpty ? '—' : f.admissionId,
-                                                      style: const TextStyle(fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(flex: 2, child: Text(cls, style: const TextStyle(fontSize: 13))),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      money.format(f.amount),
-                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: Text(
-                                                      f.feeHeadSummary,
-                                                      maxLines: 2,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: TextStyle(color: Colors.grey.shade800, fontSize: 12),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 88,
-                                                    child: SchoolViewButton(
-                                                      onPressed: () => showFeeReceiptDialog(context, f),
-                                                    ),
-                                                  ),
-                                                ],
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: tableW,
+                        height: c.maxHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              SchoolTableHeaderRow(
+                                cells: [
+                                  _hCell('Paid', flex: 2),
+                                  _hCell('Receipt', flex: 2),
+                                  _hCell('Student', flex: 3),
+                                  _hCell('Admission', flex: 2),
+                                  _hCell('Class / Sec', flex: 2),
+                                  _hCell('Amount', flex: 2),
+                                  _hCell('Particulars', flex: 3),
+                                  SizedBox(width: 88, child: _hText('Action')),
+                                ],
+                              ),
+                              Expanded(
+                                child: pageRows.isEmpty
+                                    ? Center(
+                                        child: Text(
+                                          'No fee receipts match your filters.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme.hintColor,
                                               ),
-                                            );
-                                          },
                                         ),
-                                ),
-                              ],
-                            ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: pageRows.length,
+                                        separatorBuilder: (_, __) => Divider(
+                                          height: 1,
+                                          color: Colors.grey.shade200,
+                                        ),
+                                        itemBuilder: (context, i) {
+                                          final f = pageRows[i];
+                                          final paid = f.paidOn != null
+                                              ? _dateFmt.format(f.paidOn!)
+                                              : '—';
+                                          final cls =
+                                              f.className.isEmpty &&
+                                                  f.section.isEmpty
+                                              ? '—'
+                                              : '${f.className}${f.section.isNotEmpty ? ' / ${f.section}' : ''}';
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    paid,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    f.receiptNo,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        f.studentName,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                      if (f.notes.isNotEmpty)
+                                                        Text(
+                                                          f.notes,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    f.admissionId.isEmpty
+                                                        ? '—'
+                                                        : f.admissionId,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    cls,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    money.format(f.amount),
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Text(
+                                                    f.feeHeadSummary,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      color:
+                                                          Colors.grey.shade800,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 88,
+                                                  child: SchoolViewButton(
+                                                    onPressed: () =>
+                                                        showFeeReceiptDialog(
+                                                          context,
+                                                          f,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -432,10 +505,7 @@ class _FeesListingPageState extends State<FeesListingPage> {
   }
 
   static Widget _hCell(String t, {required int flex}) {
-    return Expanded(
-      flex: flex,
-      child: _hText(t),
-    );
+    return Expanded(flex: flex, child: _hText(t));
   }
 
   static Widget _hText(String t) {

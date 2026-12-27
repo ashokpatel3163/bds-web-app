@@ -33,6 +33,7 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
   static const _feeHeads = <String>[
     'Admission Fee',
     'Tuition Fee',
+    'Transport Fee',
     'Computer Class',
     'Books',
     'Registers',

@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../students/student_repository.dart';
-import '../common/roster_toolbar_helpers.dart' show
-    pickRosterDate,
-    rosterFiltersButton,
-    rosterSearchButton,
-    rosterSearchField,
-    rosterToolbarHeightFor,
-    RosterFilterDateRow,
-    RosterFilterPopupActions,
-    showAnchoredFilterPopup;
+import '../common/roster_toolbar_helpers.dart'
+    show
+        pickRosterDate,
+        rosterFiltersButton,
+        rosterSearchButton,
+        rosterSearchField,
+        rosterToolbarHeightFor,
+        RosterFilterDateRow,
+        RosterFilterPopupActions,
+        showAnchoredFilterPopup;
 import '../common/school_roster_listing.dart';
 import 'widgets/filter_dropdown.dart';
 
@@ -41,6 +42,7 @@ class _StudentsPageState extends State<StudentsPage> {
 
   String _gradeFilter = 'All classes';
   String _statusFilter = 'All statuses';
+  String _feeStatusFilter = 'All statuses';
   String _yearFilter = 'All years';
   String _sortLabel = 'Newest first';
   DateTime? _admittedFrom;
@@ -70,11 +72,19 @@ class _StudentsPageState extends State<StudentsPage> {
     if (ca == null) return false;
     final day = DateTime(ca.year, ca.month, ca.day);
     if (_admittedFrom != null) {
-      final start = DateTime(_admittedFrom!.year, _admittedFrom!.month, _admittedFrom!.day);
+      final start = DateTime(
+        _admittedFrom!.year,
+        _admittedFrom!.month,
+        _admittedFrom!.day,
+      );
       if (day.isBefore(start)) return false;
     }
     if (_admittedTo != null) {
-      final end = DateTime(_admittedTo!.year, _admittedTo!.month, _admittedTo!.day);
+      final end = DateTime(
+        _admittedTo!.year,
+        _admittedTo!.month,
+        _admittedTo!.day,
+      );
       if (day.isAfter(end)) return false;
     }
     return true;
@@ -92,9 +102,19 @@ class _StudentsPageState extends State<StudentsPage> {
   List<Student> _filterAndSort(List<Student> all) {
     final q = _appliedQuery.toLowerCase();
     var list = all.where((s) {
-      final byGrade = _gradeFilter == 'All classes' || s.className == _gradeFilter;
-      final byStatus = _statusFilter == 'All statuses' || s.enrollmentStatus == _statusFilter;
-      final byYear = _yearFilter == 'All years' || s.admissionYear == _yearFilter;
+      final byGrade =
+          _gradeFilter == 'All classes' || s.className == _gradeFilter;
+      final byStatus =
+          _statusFilter == 'All statuses' ||
+          s.enrollmentStatus == _statusFilter;
+      final byYear =
+          _yearFilter == 'All years' || s.admissionYear == _yearFilter;
+      final feeStatus = s.annualFeeDue <= 0 ? 'Paid' : 'Pending';
+      final byFeeStatus =
+          _feeStatusFilter == 'All' ||
+          _feeStatusFilter == 'All statuses' ||
+          _feeStatusFilter == 'All Fee' ||
+          feeStatus == _feeStatusFilter;
       final bySearch = q.isEmpty
           ? true
           : [
@@ -108,12 +128,20 @@ class _StudentsPageState extends State<StudentsPage> {
               s.admissionYear,
               s.guardianName,
             ].join(' ').toLowerCase().contains(q);
-      return byGrade && byStatus && byYear && bySearch && _inAdmittedDateRange(s);
+      return byGrade &&
+          byStatus &&
+          byYear &&
+          bySearch &&
+          byFeeStatus &&
+          _inAdmittedDateRange(s);
     }).toList();
 
     switch (_sortLabel) {
       case 'Name A–Z':
-        list.sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+        list.sort(
+          (a, b) =>
+              a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+        );
       case 'Admission ID':
         list.sort((a, b) => a.admissionId.compareTo(b.admissionId));
       default:
@@ -128,6 +156,7 @@ class _StudentsPageState extends State<StudentsPage> {
 
   Future<void> _openAdvancedFilters(BuildContext context) async {
     var status = _statusFilter;
+    var feeStatus = _feeStatusFilter;
     var sort = _sortLabel;
     var from = _admittedFrom;
     var to = _admittedTo;
@@ -145,7 +174,9 @@ class _StudentsPageState extends State<StudentsPage> {
               children: [
                 Text(
                   'Filters',
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 RosterFilterDateRow(
@@ -168,8 +199,27 @@ class _StudentsPageState extends State<StudentsPage> {
                 FilterDropdown(
                   label: 'Enrolment status',
                   value: status,
-                  options: const ['All statuses', 'Active', 'On hold', 'On Leave', 'Probation'],
+                  options: const [
+                    'All statuses',
+                    'Active',
+                    'On hold',
+                    'On Leave',
+                    'Probation',
+                  ],
                   onChanged: (v) => setDialog(() => status = v),
+                ),
+                const SizedBox(height: 18),
+                FilterDropdown(
+                  label: 'Fee Status',
+                  value: feeStatus,
+                  options: const [
+                    'All',
+                    'Paid',
+                    'Partial Paid',
+                    'Pending',
+                    'Overdue',
+                  ],
+                  onChanged: (v) => setDialog(() => feeStatus = v),
                 ),
                 const SizedBox(height: 12),
                 FilterDropdown(
@@ -222,16 +272,22 @@ class _StudentsPageState extends State<StudentsPage> {
       stream: widget.repo.watchStudents(),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
 
         final allStudents = snap.data!;
-        final grades = <String>{for (final s in allStudents) if (s.className.isNotEmpty) s.className}.toList()..sort();
+        final grades = <String>{
+          for (final s in allStudents)
+            if (s.className.isNotEmpty) s.className,
+        }.toList()..sort();
         final gradeOptions = <String>[
           'All classes',
           ...grades.where((g) => g != 'All classes'),
         ];
-        final years = <String>{for (final s in allStudents) if (s.admissionYear.isNotEmpty) s.admissionYear}.toList()
-          ..sort((a, b) => b.compareTo(a));
+        final years = <String>{
+          for (final s in allStudents)
+            if (s.admissionYear.isNotEmpty) s.admissionYear,
+        }.toList()..sort((a, b) => b.compareTo(a));
         final yearOptions = <String>[
           'All years',
           ...years.where((y) => y != 'All years'),
@@ -239,7 +295,9 @@ class _StudentsPageState extends State<StudentsPage> {
 
         final filtered = _filterAndSort(allStudents);
         final total = filtered.length;
-        final totalPages = total == 0 ? 1 : ((total + _pageSize - 1) / _pageSize).ceil();
+        final totalPages = total == 0
+            ? 1
+            : ((total + _pageSize - 1) / _pageSize).ceil();
         final pageIdx = total == 0 ? 0 : _pageIndex.clamp(0, totalPages - 1);
         final start = pageIdx * _pageSize;
         final pageRows = filtered.skip(start).take(_pageSize).toList();
@@ -348,122 +406,168 @@ class _StudentsPageState extends State<StudentsPage> {
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final tableW = math.max(c.maxWidth, 1200.0);
-                    return Scrollbar(
-                      thumbVisibility: c.maxWidth < 1200,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: tableW,
-                          height: c.maxHeight,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
-                                SchoolTableHeaderRow(
-                                  cells: [
-                                    _hCell('Admitted', flex: 2),
-                                    _tableGap(),
-                                    _hCell('Admission ID', flex: 2),
-                                    _tableGap(),
-                                    _hCell('Student', flex: 3),
-                                    _tableGap(),
-                                    _hCell('Class / Sec', flex: 2),
-                                    _tableGap(),
-                                    _hCell('Roll', flex: 2),
-                                    _tableGap(),
-                                    _hCell('Guardian / contact', flex: 3),
-                                    _tableGap(),
-                                    SizedBox(width: 88, child: _hText('Action')),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: pageRows.isEmpty
-                                      ? Center(
-                                          child: Text(
-                                            'No students match your filters.',
-                                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor),
-                                          ),
-                                        )
-                                      : ListView.separated(
-                                          itemCount: pageRows.length,
-                                          separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
-                                          itemBuilder: (context, i) {
-                                            final s = pageRows[i];
-                                            final admitted = s.createdAt != null ? _dateFmt.format(s.createdAt!) : '—';
-                                            return Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  _tableDataCell(
-                                                    flex: 2,
-                                                    child: Text(admitted, style: const TextStyle(fontSize: 13)),
-                                                  ),
-                                                  _tableGap(),
-                                                  _tableDataCell(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      s.admissionId.isEmpty ? '—' : s.admissionId,
-                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  _tableGap(),
-                                                  _tableDataCell(
-                                                    flex: 3,
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                                        if (s.email.isNotEmpty)
-                                                          Text(s.email, style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  _tableGap(),
-                                                  _tableDataCell(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      s.className.isEmpty
-                                                          ? '—'
-                                                          : '${s.className} · Sec ${s.section.isEmpty ? '—' : s.section}',
-                                                    ),
-                                                  ),
-                                                  _tableGap(),
-                                                  _tableDataCell(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      s.rollNo.isEmpty ? '—' : s.rollNo,
-                                                      style: const TextStyle(fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  _tableGap(),
-                                                  _tableDataCell(
-                                                    flex: 3,
-                                                    child: Text(
-                                                      s.guardianName.isNotEmpty ? '${s.guardianName}\n${s.phone}' : s.phone,
-                                                      style: const TextStyle(fontSize: 12, height: 1.35),
-                                                    ),
-                                                  ),
-                                                  _tableGap(),
-                                                  SizedBox(
-                                                    width: 88,
-                                                    child: SchoolViewButton(
-                                                      onPressed: () => widget.onViewStudent(s),
-                                                    ),
-                                                  ),
-                                                ],
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: tableW,
+                        height: c.maxHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              SchoolTableHeaderRow(
+                                cells: [
+                                  _hCell('Admitted', flex: 2),
+                                  _tableGap(),
+                                  _hCell('Admission ID', flex: 2),
+                                  _tableGap(),
+                                  _hCell('Student', flex: 3),
+                                  _tableGap(),
+                                  _hCell('Class / Sec', flex: 2),
+                                  _tableGap(),
+                                  _hCell('Roll', flex: 2),
+                                  _tableGap(),
+                                  _hCell('Guardian / contact', flex: 3),
+                                  _tableGap(),
+                                  SizedBox(width: 88, child: _hText('Action')),
+                                ],
+                              ),
+                              Expanded(
+                                child: pageRows.isEmpty
+                                    ? Center(
+                                        child: Text(
+                                          'No students match your filters.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme.hintColor,
                                               ),
-                                            );
-                                          },
                                         ),
-                                ),
-                              ],
-                            ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: pageRows.length,
+                                        separatorBuilder: (_, __) => Divider(
+                                          height: 1,
+                                          color: Colors.grey.shade200,
+                                        ),
+                                        itemBuilder: (context, i) {
+                                          final s = pageRows[i];
+                                          final admitted = s.createdAt != null
+                                              ? _dateFmt.format(s.createdAt!)
+                                              : '—';
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                _tableDataCell(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    admitted,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                _tableDataCell(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    s.admissionId.isEmpty
+                                                        ? '—'
+                                                        : s.admissionId,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                _tableDataCell(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        s.fullName,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                      if (s.email.isNotEmpty)
+                                                        Text(
+                                                          s.email,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                _tableDataCell(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    s.className.isEmpty
+                                                        ? '—'
+                                                        : '${s.className} · Sec ${s.section.isEmpty ? '—' : s.section}',
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                _tableDataCell(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    s.rollNo.isEmpty
+                                                        ? '—'
+                                                        : s.rollNo,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                _tableDataCell(
+                                                  flex: 3,
+                                                  child: Text(
+                                                    s.guardianName.isNotEmpty
+                                                        ? '${s.guardianName}\n${s.phone}'
+                                                        : s.phone,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      height: 1.35,
+                                                    ),
+                                                  ),
+                                                ),
+                                                _tableGap(),
+                                                SizedBox(
+                                                  width: 88,
+                                                  child: SchoolViewButton(
+                                                    onPressed: () =>
+                                                        widget.onViewStudent(s),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

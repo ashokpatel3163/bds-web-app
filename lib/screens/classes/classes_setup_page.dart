@@ -26,7 +26,11 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
   int _pageIndex = 0;
   int _pageSize = 10;
 
-  static final _money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+  static final _money = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 0,
+  );
 
   @override
   void dispose() {
@@ -40,8 +44,8 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
       final byStatus = _statusFilter == 'All statuses'
           ? true
           : _statusFilter == 'Active'
-              ? c.isActive
-              : !c.isActive;
+          ? c.isActive
+          : !c.isActive;
       final bySearch = q.isEmpty
           ? true
           : [
@@ -53,19 +57,34 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
       return byStatus && bySearch;
     }).toList();
 
-    list.sort((a, b) => a.displayLabel.toLowerCase().compareTo(b.displayLabel.toLowerCase()));
+    list.sort(
+      (a, b) =>
+          a.displayLabel.toLowerCase().compareTo(b.displayLabel.toLowerCase()),
+    );
     return list;
   }
 
-  Future<void> _confirmDelete(BuildContext context, SchoolClassRepository repo, SchoolClass c) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    SchoolClassRepository repo,
+    SchoolClass c,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete class?'),
-        content: Text('Remove ${c.displayLabel} (${c.code})? This is blocked if any student still uses it.'),
+        content: Text(
+          'Remove ${c.displayLabel} (${c.code})? This is blocked if any student still uses it.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -73,7 +92,9 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
     try {
       await repo.deleteClass(c.code);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Class removed.')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Class removed.')));
       }
     } catch (e) {
       if (context.mounted) {
@@ -112,7 +133,9 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
         final all = snap.data!;
         final filtered = _filterAndSort(all);
         final total = filtered.length;
-        final totalPages = total == 0 ? 1 : ((total + _pageSize - 1) / _pageSize).ceil();
+        final totalPages = total == 0
+            ? 1
+            : ((total + _pageSize - 1) / _pageSize).ceil();
         final pageIdx = total == 0 ? 0 : _pageIndex.clamp(0, totalPages - 1);
         final start = pageIdx * _pageSize;
         final pageRows = filtered.skip(start).take(_pageSize).toList();
@@ -158,9 +181,13 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
                   );
                   final addBtn = FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 16, vertical: 12),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: narrow ? 12 : 16,
+                        vertical: 12,
+                      ),
                     ),
-                    onPressed: () => _openEditor(context, repo: widget.repo, existing: null),
+                    onPressed: () =>
+                        _openEditor(context, repo: widget.repo, existing: null),
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: const Text('Add class'),
                   );
@@ -201,133 +228,211 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final tableW = math.max(c.maxWidth, 1100.0);
-                    return Scrollbar(
-                      thumbVisibility: c.maxWidth < 1100,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: tableW,
-                          height: c.maxHeight,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
-                                SchoolTableHeaderRow(
-                                  cells: [
-                                    _hCell('Class', flex: 3),
-                                    _hCell('Code', flex: 2),
-                                    _hCell('Annual fee', flex: 2),
-                                    _hCell('Status', flex: 2),
-                                    SizedBox(width: 132, child: _hText('Actions')),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: pageRows.isEmpty
-                                      ? Center(
-                                          child: Text(
-                                            all.isEmpty
-                                                ? 'No classes yet. Add one before new admissions.'
-                                                : 'No classes match your filters.',
-                                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor),
-                                          ),
-                                        )
-                                      : ListView.separated(
-                                          itemCount: pageRows.length,
-                                          separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
-                                          itemBuilder: (context, i) {
-                                            final row = pageRows[i];
-                                            return Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(
-                                                          row.name,
-                                                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                        ),
-                                                        if (row.section.isNotEmpty)
-                                                          Text(
-                                                            row.section,
-                                                            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      row.code.isEmpty ? '—' : row.code,
-                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      _money.format(row.totalAnnualFee),
-                                                      style: const TextStyle(fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      row.isActive ? 'Active' : 'Inactive',
-                                                      style: TextStyle(
-                                                        fontSize: 13,
-                                                        fontWeight: FontWeight.w600,
-                                                        color: row.isActive ? const Color(0xFF15803D) : Colors.grey.shade600,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 132,
-                                                    child: Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child: FilledButton(
-                                                            onPressed: () =>
-                                                                _openEditor(context, repo: widget.repo, existing: row),
-                                                            style: FilledButton.styleFrom(
-                                                              backgroundColor: const Color(0xFF16A34A),
-                                                              foregroundColor: Colors.white,
-                                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                                              minimumSize: const Size(0, 32),
-                                                              shape: RoundedRectangleBorder(
-                                                                borderRadius: BorderRadius.circular(8),
-                                                              ),
-                                                              elevation: 0,
-                                                            ),
-                                                            child: const Text(
-                                                              'Edit',
-                                                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        IconButton(
-                                                          tooltip: 'Delete',
-                                                          onPressed: () => _confirmDelete(context, widget.repo, row),
-                                                          icon: Icon(Icons.delete_outline, color: Colors.red.shade400),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: tableW,
+                        height: c.maxHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              SchoolTableHeaderRow(
+                                cells: [
+                                  _hCell('Class', flex: 3),
+                                  _hCell('Code', flex: 2),
+                                  _hCell('Annual fee', flex: 2),
+                                  _hCell('Status', flex: 2),
+                                  SizedBox(
+                                    width: 132,
+                                    child: _hText('Actions'),
+                                  ),
+                                ],
+                              ),
+                              Expanded(
+                                child: pageRows.isEmpty
+                                    ? Center(
+                                        child: Text(
+                                          all.isEmpty
+                                              ? 'No classes yet. Add one before new admissions.'
+                                              : 'No classes match your filters.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme.hintColor,
                                               ),
-                                            );
-                                          },
                                         ),
-                                ),
-                              ],
-                            ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: pageRows.length,
+                                        separatorBuilder: (_, __) => Divider(
+                                          height: 1,
+                                          color: Colors.grey.shade200,
+                                        ),
+                                        itemBuilder: (context, i) {
+                                          final row = pageRows[i];
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        row.name,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 13,
+                                                        ),
+                                                      ),
+                                                      if (row
+                                                          .section
+                                                          .isNotEmpty)
+                                                        Text(
+                                                          row.section,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    row.code.isEmpty
+                                                        ? '—'
+                                                        : row.code,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    _money.format(
+                                                      row.totalAnnualFee,
+                                                    ),
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    row.isActive
+                                                        ? 'Active'
+                                                        : 'Inactive',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: row.isActive
+                                                          ? const Color(
+                                                              0xFF15803D,
+                                                            )
+                                                          : Colors
+                                                                .grey
+                                                                .shade600,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 132,
+                                                  child: Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: FilledButton(
+                                                          onPressed: () =>
+                                                              _openEditor(
+                                                                context,
+                                                                repo:
+                                                                    widget.repo,
+                                                                existing: row,
+                                                              ),
+                                                          style: FilledButton.styleFrom(
+                                                            backgroundColor:
+                                                                const Color(
+                                                                  0xFF16A34A,
+                                                                ),
+                                                            foregroundColor:
+                                                                Colors.white,
+                                                            padding:
+                                                                const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      10,
+                                                                  vertical: 8,
+                                                                ),
+                                                            minimumSize:
+                                                                const Size(
+                                                                  0,
+                                                                  32,
+                                                                ),
+                                                            shape: RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    8,
+                                                                  ),
+                                                            ),
+                                                            elevation: 0,
+                                                          ),
+                                                          child: const Text(
+                                                            'Edit',
+                                                            style: TextStyle(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      IconButton(
+                                                        tooltip: 'Delete',
+                                                        onPressed: () =>
+                                                            _confirmDelete(
+                                                              context,
+                                                              widget.repo,
+                                                              row,
+                                                            ),
+                                                        icon: Icon(
+                                                          Icons.delete_outline,
+                                                          color: Colors
+                                                              .red
+                                                              .shade400,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -354,10 +459,7 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
   }
 
   static Widget _hCell(String t, {required int flex}) {
-    return Expanded(
-      flex: flex,
-      child: _hText(t),
-    );
+    return Expanded(flex: flex, child: _hText(t));
   }
 
   static Widget _hText(String t) {
@@ -393,7 +495,9 @@ class _ClassEditorDialogState extends State<_ClassEditorDialog> {
     super.initState();
     final e = widget.existing;
     _name = TextEditingController(text: e?.name ?? '');
-    _fee = TextEditingController(text: e != null ? e.totalAnnualFee.round().toString() : '');
+    _fee = TextEditingController(
+      text: e != null ? e.totalAnnualFee.round().toString() : '',
+    );
     _active = e?.isActive ?? true;
   }
 
@@ -414,7 +518,12 @@ class _ClassEditorDialogState extends State<_ClassEditorDialog> {
     final e = widget.existing;
     try {
       if (e == null) {
-        await repo.createClass(name: name, section: section, totalAnnualFee: fee, sortOrder: sort);
+        await repo.createClass(
+          name: name,
+          section: section,
+          totalAnnualFee: fee,
+          sortOrder: sort,
+        );
       } else {
         await repo.updateClass(
           e.code,
@@ -427,12 +536,16 @@ class _ClassEditorDialogState extends State<_ClassEditorDialog> {
       }
       if (mounted) {
         Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved.')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Saved.')));
       }
     } catch (err) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(err.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(
+            content: Text(err.toString().replaceFirst('Exception: ', '')),
+          ),
         );
       }
     }
@@ -452,18 +565,29 @@ class _ClassEditorDialogState extends State<_ClassEditorDialog> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Code: ${e.code}', style: TextStyle(color: Colors.grey.shade700)),
+                  child: Text(
+                    'Code: ${e.code}',
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
                 ),
               ),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Class name *', hintText: 'e.g. Class 5'),
+              decoration: const InputDecoration(
+                labelText: 'Class name *',
+                hintText: 'e.g. Class 5',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _fee,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Total annual fee *', prefixText: '₹ '),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Total annual fee *',
+                prefixText: '₹ ',
+              ),
             ),
             if (e != null) ...[
               const SizedBox(height: 8),
@@ -478,11 +602,11 @@ class _ClassEditorDialogState extends State<_ClassEditorDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Save'),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
         ),
+        FilledButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }

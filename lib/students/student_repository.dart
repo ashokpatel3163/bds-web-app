@@ -3,7 +3,8 @@ import 'dart:async';
 import '../api/bds_api_client.dart';
 
 class StudentRepository {
-  StudentRepository({BdsApiClient? client}) : _client = client ?? BdsApiClient();
+  StudentRepository({BdsApiClient? client})
+    : _client = client ?? BdsApiClient();
 
   final BdsApiClient _client;
   final List<Student> _students = [];
@@ -19,7 +20,10 @@ class StudentRepository {
   }
 
   Future<void> _refresh() async {
-    final raw = await _client.getOnboardingUsersList(userType: 'STUDENT', limit: 500);
+    final raw = await _client.getOnboardingUsersList(
+      userType: 'STUDENT',
+      limit: 500,
+    );
     _students
       ..clear()
       ..addAll(raw.map((e) => Student.fromJson(e as Map<String, dynamic>)));
@@ -99,7 +103,10 @@ class StudentRepository {
   }
 
   /// Merges keys into `profile` without replacing the whole object (e.g. class + fee after dropdown).
-  Future<void> mergeStudentProfile(String id, Map<String, dynamic> profilePatch) async {
+  Future<void> mergeStudentProfile(
+    String id,
+    Map<String, dynamic> profilePatch,
+  ) async {
     await _client.patchJson('/onboarding/details', {
       'vendorCode': id,
       'profilePatch': profilePatch,
@@ -131,6 +138,9 @@ class StudentRepository {
       'address': d.address.trim(),
       'medicalNotes': d.medicalNotes.trim(),
       'annualFeeDue': d.annualFeeDue,
+      if (d.transportOptIn) 'transportOptIn': true,
+      if (d.transportVillage.isNotEmpty)
+        'transportVillage': d.transportVillage.trim(),
     };
   }
 }
@@ -162,6 +172,8 @@ class Student {
     required this.address,
     required this.medicalNotes,
     required this.annualFeeDue,
+    this.transportOptIn = false,
+    this.transportVillage = '',
     required this.createdAt,
   });
 
@@ -211,6 +223,8 @@ class Student {
       address: prof['address']?.toString() ?? '',
       medicalNotes: prof['medicalNotes']?.toString() ?? '',
       annualFeeDue: (prof['annualFeeDue'] as num?)?.toDouble() ?? 0,
+      transportOptIn: prof['transportOptIn'] as bool? ?? false,
+      transportVillage: prof['transportVillage']?.toString().trim() ?? '',
       createdAt: parseDate(u['createdAt']),
     );
   }
@@ -248,6 +262,8 @@ class Student {
       address: j['address']?.toString() ?? '',
       medicalNotes: j['medicalNotes']?.toString() ?? '',
       annualFeeDue: (j['annualFeeDue'] as num?)?.toDouble() ?? 0,
+      transportOptIn: j['transportOptIn'] as bool? ?? false,
+      transportVillage: j['transportVillage']?.toString().trim() ?? '',
       createdAt: parseDate(j['createdAt']),
     );
   }
@@ -277,6 +293,8 @@ class Student {
   final String address;
   final String medicalNotes;
   final double annualFeeDue;
+  final bool transportOptIn;
+  final String transportVillage;
   final DateTime? createdAt;
 }
 
@@ -304,6 +322,8 @@ class StudentDraft {
     required this.phone,
     required this.address,
     required this.medicalNotes,
+    this.transportOptIn = false,
+    this.transportVillage = '',
     this.annualFeeDue = 60000,
   });
 
@@ -329,5 +349,7 @@ class StudentDraft {
   final String phone;
   final String address;
   final String medicalNotes;
+  final bool transportOptIn;
+  final String transportVillage;
   final double annualFeeDue;
 }

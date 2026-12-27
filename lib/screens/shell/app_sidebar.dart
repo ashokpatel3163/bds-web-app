@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum ShellSection { dashboard, students, staff, fees, classes, transports }
+enum ShellSection { dashboard, students, staff, fees, classes, transports, busManagement }
 
 class AppSidebar extends StatelessWidget {
   const AppSidebar({
@@ -136,10 +136,16 @@ class AppSidebar extends StatelessWidget {
                 ),
                 
                 _NavItem(
-                  icon: Icons.bus_alert,
-                  label: 'Transpots',
+                  icon: Icons.directions_bus_rounded,
+                  label: 'Transports',
                   selected: selected == ShellSection.transports,
                   onTap: () => onSelect(ShellSection.transports),
+                ),
+                _NavItem(
+                  icon: Icons.directions_bus_rounded,
+                  label: 'Bus Management',
+                  selected: selected == ShellSection.busManagement,
+                  onTap: () => onSelect(ShellSection.busManagement),
                 ),
               ],
             ),

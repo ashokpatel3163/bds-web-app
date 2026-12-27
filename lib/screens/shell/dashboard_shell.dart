@@ -7,7 +7,9 @@ import '../../transport/transport_repository.dart';
 import '../fees/fee_collection_page.dart';
 import '../fees/fees_listing_page.dart';
 import '../students/new_admission_page.dart';
+import '../bus/bus_management_page.dart';
 import '../students/students_page.dart';
+import '../transport/village_transport_charges_page.dart';
 import '../students/student_detail_page.dart';
 import '../students/student_edit_page.dart';
 import '../../staff/staff_repository.dart';
@@ -58,119 +60,124 @@ class _DashboardShellState extends State<DashboardShell> {
 
     final content = switch (_section) {
       ShellSection.dashboard => _DashboardHome(
-          studentRepo: _studentRepo,
-          staffRepo: _staffRepo,
-          classRepo: _classRepo,
-          feeRepo: _feeRepo,
-          transportRepo: TransportRepository(),
-          onOpenStudents: () => setState(() {
-            _section = ShellSection.students;
-            _studentsRoute = StudentsRoute.list;
-          }),
-          onNewAdmission: () => setState(() {
-            _section = ShellSection.students;
-            _studentsRoute = StudentsRoute.newAdmission;
-          }),
-          onOpenStaff: () => setState(() {
-            _section = ShellSection.staff;
-            _staffRoute = StaffRoute.list;
-          }),
-          onAddStaff: () => setState(() {
-            _section = ShellSection.staff;
-            _staffRoute = StaffRoute.addStaff;
-          }),
-          onOpenFees: () => setState(() {
-            _section = ShellSection.fees;
-            _feesRoute = FeesRoute.list;
-          }),
-          onNewCollection: () => setState(() {
-            _section = ShellSection.fees;
-            _feesRoute = FeesRoute.newCollection;
-          }),
-          onOpenClasses: () => setState(() => _section = ShellSection.classes),
+        studentRepo: _studentRepo,
+        staffRepo: _staffRepo,
+        classRepo: _classRepo,
+        feeRepo: _feeRepo,
+        transportRepo: TransportRepository(),
+        onOpenStudents: () => setState(() {
+          _section = ShellSection.students;
+          _studentsRoute = StudentsRoute.list;
+        }),
+        onNewAdmission: () => setState(() {
+          _section = ShellSection.students;
+          _studentsRoute = StudentsRoute.newAdmission;
+        }),
+        onOpenStaff: () => setState(() {
+          _section = ShellSection.staff;
+          _staffRoute = StaffRoute.list;
+        }),
+        onAddStaff: () => setState(() {
+          _section = ShellSection.staff;
+          _staffRoute = StaffRoute.addStaff;
+        }),
+        onOpenFees: () => setState(() {
+          _section = ShellSection.fees;
+          _feesRoute = FeesRoute.list;
+        }),
+        onNewCollection: () => setState(() {
+          _section = ShellSection.fees;
+          _feesRoute = FeesRoute.newCollection;
+        }),
+        onOpenClasses: () => setState(() => _section = ShellSection.classes),
 
-          onOpenTransport: () => setState(() => _section = ShellSection.transports),
-        ),
+        onOpenTransport: () =>
+            setState(() => _section = ShellSection.transports),
+      ),
       ShellSection.students => switch (_studentsRoute) {
-          StudentsRoute.list => StudentsPage(
-              onViewStudent: (s) => setState(() {
-                _selectedStudentId = s.id;
-                _studentsRoute = StudentsRoute.view;
-              }),
-              onEditStudent: (s) => setState(() {
-                _selectedStudentId = s.id;
-                _studentsRoute = StudentsRoute.edit;
-              }),
-              onToggleActive: (s) async {
-                await _studentRepo.setStudentActive(s.id, !s.isActive);
-              },
-              repo: _studentRepo,
-            ),
-          StudentsRoute.newAdmission => NewAdmissionPage(
-              repo: _studentRepo,
-              classRepo: _classRepo,
-              nextAdmissionCode: '#SCH-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 900 + 100}',
-              onBack: () => setState(() => _studentsRoute = StudentsRoute.list),
-            ),
-          StudentsRoute.view => StudentDetailPage(
-              repo: _studentRepo,
-              feeRepo: _feeRepo,
-              studentId: _selectedStudentId!,
-              onBack: () => setState(() => _studentsRoute = StudentsRoute.list),
-              onEdit: () => setState(() => _studentsRoute = StudentsRoute.edit),
-            ),
-          StudentsRoute.edit => StudentEditPage(
-              repo: _studentRepo,
-              classRepo: _classRepo,
-              studentId: _selectedStudentId!,
-              onBack: () => setState(() => _studentsRoute = StudentsRoute.view),
-              onSaved: () => setState(() => _studentsRoute = StudentsRoute.view),
-            ),
-        },
+        StudentsRoute.list => StudentsPage(
+          onViewStudent: (s) => setState(() {
+            _selectedStudentId = s.id;
+            _studentsRoute = StudentsRoute.view;
+          }),
+          onEditStudent: (s) => setState(() {
+            _selectedStudentId = s.id;
+            _studentsRoute = StudentsRoute.edit;
+          }),
+          onToggleActive: (s) async {
+            await _studentRepo.setStudentActive(s.id, !s.isActive);
+          },
+          repo: _studentRepo,
+        ),
+        StudentsRoute.newAdmission => NewAdmissionPage(
+          repo: _studentRepo,
+          classRepo: _classRepo,
+          nextAdmissionCode:
+              '#SCH-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch % 900 + 100}',
+          onBack: () => setState(() => _studentsRoute = StudentsRoute.list),
+        ),
+        StudentsRoute.view => StudentDetailPage(
+          repo: _studentRepo,
+          feeRepo: _feeRepo,
+          studentId: _selectedStudentId!,
+          onBack: () => setState(() => _studentsRoute = StudentsRoute.list),
+          onEdit: () => setState(() => _studentsRoute = StudentsRoute.edit),
+        ),
+        StudentsRoute.edit => StudentEditPage(
+          repo: _studentRepo,
+          classRepo: _classRepo,
+          studentId: _selectedStudentId!,
+          onBack: () => setState(() => _studentsRoute = StudentsRoute.view),
+          onSaved: () => setState(() => _studentsRoute = StudentsRoute.view),
+        ),
+      },
       ShellSection.staff => switch (_staffRoute) {
-          StaffRoute.list => StaffDirectoryPage(
-              repo: _staffRepo,
-              onViewStaff: (m) => setState(() {
-                _selectedStaffId = m.id;
-                _staffRoute = StaffRoute.view;
-              }),
-            ),
-          StaffRoute.view => StaffDetailPage(
-              repo: _staffRepo,
-              staffId: _selectedStaffId!,
-              onBack: () => setState(() => _staffRoute = StaffRoute.list),
-              onEdit: () => setState(() => _staffRoute = StaffRoute.edit),
-            ),
-          StaffRoute.edit => StaffEditPage(
-              repo: _staffRepo,
-              staffId: _selectedStaffId!,
-              onBack: () => setState(() => _staffRoute = StaffRoute.view),
-              onSaved: () => setState(() => _staffRoute = StaffRoute.view),
-            ),
-          StaffRoute.addStaff => AddStaffPage(
-              repo: _staffRepo,
-              onBack: () => setState(() => _staffRoute = StaffRoute.list),
-            ),
-        },
+        StaffRoute.list => StaffDirectoryPage(
+          repo: _staffRepo,
+          onViewStaff: (m) => setState(() {
+            _selectedStaffId = m.id;
+            _staffRoute = StaffRoute.view;
+          }),
+        ),
+        StaffRoute.view => StaffDetailPage(
+          repo: _staffRepo,
+          staffId: _selectedStaffId!,
+          onBack: () => setState(() => _staffRoute = StaffRoute.list),
+          onEdit: () => setState(() => _staffRoute = StaffRoute.edit),
+        ),
+        StaffRoute.edit => StaffEditPage(
+          repo: _staffRepo,
+          staffId: _selectedStaffId!,
+          onBack: () => setState(() => _staffRoute = StaffRoute.view),
+          onSaved: () => setState(() => _staffRoute = StaffRoute.view),
+        ),
+        StaffRoute.addStaff => AddStaffPage(
+          repo: _staffRepo,
+          onBack: () => setState(() => _staffRoute = StaffRoute.list),
+        ),
+      },
       ShellSection.fees => switch (_feesRoute) {
-          FeesRoute.list => FeesListingPage(repo: _feeRepo),
-          FeesRoute.newCollection => FeeCollectionPage(
-              feeRepo: _feeRepo,
-              studentRepo: _studentRepo,
-              classRepo: _classRepo,
-              onBack: () => setState(() => _feesRoute = FeesRoute.list),
-            ),
-        },
+        FeesRoute.list => FeesListingPage(repo: _feeRepo),
+        FeesRoute.newCollection => FeeCollectionPage(
+          feeRepo: _feeRepo,
+          studentRepo: _studentRepo,
+          classRepo: _classRepo,
+          onBack: () => setState(() => _feesRoute = FeesRoute.list),
+        ),
+      },
       ShellSection.classes => ClassesSetupPage(repo: _classRepo),
 
-      ShellSection.transports => ClassesSetupPage(repo: _classRepo),
+      ShellSection.transports => const VillageTransportChargesPage(),
+      ShellSection.busManagement => const BusManagementPage(),
     };
 
     void onNav(ShellSection s) {
       setState(() {
         _section = s;
-        if (_section != ShellSection.students) _studentsRoute = StudentsRoute.list;
-        if (_section == ShellSection.students) _studentsRoute = StudentsRoute.list;
+        if (_section != ShellSection.students)
+          _studentsRoute = StudentsRoute.list;
+        if (_section == ShellSection.students)
+          _studentsRoute = StudentsRoute.list;
         if (_section != ShellSection.staff) {
           _staffRoute = StaffRoute.list;
           _selectedStaffId = null;
@@ -180,7 +187,11 @@ class _DashboardShellState extends State<DashboardShell> {
     }
 
     Widget topBar() =>
-        _studentsTopBar() ?? _staffTopBar() ?? _feesTopBar() ?? _classesTopBar() ?? _defaultTopBar();
+        _studentsTopBar() ??
+        _staffTopBar() ??
+        _feesTopBar() ??
+        _classesTopBar() ??
+        _defaultTopBar();
 
     if (isNarrow) {
       return Scaffold(
@@ -226,34 +237,43 @@ class _DashboardShellState extends State<DashboardShell> {
     if (_section != ShellSection.students) return null;
     return switch (_studentsRoute) {
       StudentsRoute.list => TopBar(
-          title: 'Students & admissions',
-          subtitle: 'Search and filter the school register — add a fresh admission when you enrol someone new.',
-          right: [
-            FilledButton.icon(
-              onPressed: () => setState(() => _studentsRoute = StudentsRoute.newAdmission),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        title: 'Students & admissions',
+        subtitle:
+            'Search and filter the school register — add a fresh admission when you enrol someone new.',
+        right: [
+          FilledButton.icon(
+            onPressed: () =>
+                setState(() => _studentsRoute = StudentsRoute.newAdmission),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
               ),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
-              label: const Text('New admission', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
-          ],
-        ),
+            icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+            label: const Text(
+              'New admission',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
       StudentsRoute.newAdmission => const TopBar(
-          title: 'New admission',
-          subtitle: 'Complete the form below to register a student for the current session.',
-        ),
+        title: 'New admission',
+        subtitle:
+            'Complete the form below to register a student for the current session.',
+      ),
       StudentsRoute.view => const TopBar(
-          title: 'Student profile',
-          subtitle: 'Tabbed overview — details, fees, academic and family records.',
-        ),
+        title: 'Student profile',
+        subtitle:
+            'Tabbed overview — details, fees, academic and family records.',
+      ),
       StudentsRoute.edit => const TopBar(
-          title: 'Edit student',
-          subtitle: 'Update records and save changes.',
-        ),
+        title: 'Edit student',
+        subtitle: 'Update records and save changes.',
+      ),
     };
   }
 
@@ -262,35 +282,43 @@ class _DashboardShellState extends State<DashboardShell> {
     if (_section != ShellSection.staff) return null;
     return switch (_staffRoute) {
       StaffRoute.list => TopBar(
-          title: 'Staff & directory',
-          subtitle:
-              'Teachers and support staff on record. Filter by department and join year; open Filters for role, status and join dates.',
-          right: [
-            FilledButton.icon(
-              onPressed: () => setState(() => _staffRoute = StaffRoute.addStaff),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        title: 'Staff & directory',
+        subtitle:
+            'Teachers and support staff on record. Filter by department and join year; open Filters for role, status and join dates.',
+        right: [
+          FilledButton.icon(
+            onPressed: () => setState(() => _staffRoute = StaffRoute.addStaff),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
               ),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
-              label: const Text('Add staff', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
-          ],
-        ),
+            icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+            label: const Text(
+              'Add staff',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
       StaffRoute.addStaff => const TopBar(
-          title: 'Add staff',
-          subtitle: 'Collect employment details and optionally set a portal password for their login.',
-        ),
+        title: 'Add staff',
+        subtitle:
+            'Collect employment details and optionally set a portal password for their login.',
+      ),
       StaffRoute.view => const TopBar(
-          title: 'Staff profile',
-          subtitle: 'Details, finance placeholders, attendance and portal security.',
-        ),
+        title: 'Staff profile',
+        subtitle:
+            'Details, finance placeholders, attendance and portal security.',
+      ),
       StaffRoute.edit => const TopBar(
-          title: 'Edit staff',
-          subtitle: 'Update employment, contacts and salary — same flow as new staff, without portal password.',
-        ),
+        title: 'Edit staff',
+        subtitle:
+            'Update employment, contacts and salary — same flow as new staff, without portal password.',
+      ),
     };
   }
 
@@ -298,7 +326,8 @@ class _DashboardShellState extends State<DashboardShell> {
     if (_section != ShellSection.classes) return null;
     return const TopBar(
       title: 'Classes & fee setup',
-      subtitle: 'Add each class with its total annual fee. Admissions and fee collection read from this list.',
+      subtitle:
+          'Add each class with its total annual fee. Admissions and fee collection read from this list.',
     );
   }
 
@@ -306,26 +335,34 @@ class _DashboardShellState extends State<DashboardShell> {
     if (_section != ShellSection.fees) return null;
     return switch (_feesRoute) {
       FeesRoute.list => TopBar(
-          title: 'Fees & collections',
-          subtitle: 'Browse recorded receipts by year and paid date — open Filters for sort and date range.',
-          right: [
-            FilledButton.icon(
-              onPressed: () => setState(() => _feesRoute = FeesRoute.newCollection),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        title: 'Fees & collections',
+        subtitle:
+            'Browse recorded receipts by year and paid date — open Filters for sort and date range.',
+        right: [
+          FilledButton.icon(
+            onPressed: () =>
+                setState(() => _feesRoute = FeesRoute.newCollection),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
               ),
-              icon: const Icon(Icons.receipt_long_outlined, size: 20),
-              label: const Text('New collection', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
-          ],
-        ),
+            icon: const Icon(Icons.receipt_long_outlined, size: 20),
+            label: const Text(
+              'New collection',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
       FeesRoute.newCollection => const TopBar(
-          title: 'Record collection',
-          subtitle: 'Choose a student, add fee heads and amounts, then create the receipt.',
-        ),
+        title: 'Record collection',
+        subtitle:
+            'Choose a student, add fee heads and amounts, then create the receipt.',
+      ),
     };
   }
 
@@ -337,9 +374,7 @@ class _DashboardShellState extends State<DashboardShell> {
             'Students, staff, classes and fees at a glance — tap a card or shortcut below to jump in.',
       );
     }
-    return TopBar(
-      title: _sectionTitle(_section),
-    );
+    return TopBar(title: _sectionTitle(_section));
   }
 
   String _sectionTitle(ShellSection s) {
@@ -349,7 +384,8 @@ class _DashboardShellState extends State<DashboardShell> {
       ShellSection.staff => 'Staff',
       ShellSection.fees => 'Fees',
       ShellSection.classes => 'Classes & setup',
-      ShellSection.transports => 'Transports',
+      ShellSection.transports => 'Transport (Village Charges)',
+      ShellSection.busManagement => 'Bus Management',
     };
   }
 }
@@ -391,7 +427,11 @@ class _DashboardHome extends StatelessWidget {
   final VoidCallback onOpenClasses;
   final VoidCallback onOpenTransport;
 
-  static final _money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+  static final _money = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 0,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -408,7 +448,8 @@ class _DashboardHome extends StatelessWidget {
           StreamBuilder<List<Student>>(
             stream: studentRepo.watchStudents(),
             builder: (context, snapS) {
-              if (snapS.connectionState == ConnectionState.waiting && !snapS.hasData) {
+              if (snapS.connectionState == ConnectionState.waiting &&
+                  !snapS.hasData) {
                 return const Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
@@ -427,26 +468,40 @@ class _DashboardHome extends StatelessWidget {
                           final staff = snapSt.data ?? [];
                           final classes = snapC.data ?? [];
                           final fees = snapF.data ?? [];
-                          final transport = snapF.data ?? [];
 
-                          final activeStudents = students.where((e) => e.isActive).length;
-                          final activeStaff = staff.where((e) => e.isActive).length;
-                          final activeClasses = classes.where((e) => e.isActive).length;
-                          final totalCollected = fees.fold<double>(0, (a, b) => a + b.amount);
+                          final activeStudents = students
+                              .where((e) => e.isActive)
+                              .length;
+                          final activeStaff = staff
+                              .where((e) => e.isActive)
+                              .length;
+                          final activeClasses = classes
+                              .where((e) => e.isActive)
+                              .length;
+                          final totalCollected = fees.fold<double>(
+                            0,
+                            (a, b) => a + b.amount,
+                          );
+                          final totalFeesDemand = students.fold<double>(
+                            0,
+                            (a, b) => a + (b.annualFeeDue),
+                          );
 
                           return LayoutBuilder(
                             builder: (context, c) {
                               final wide = c.maxWidth >= 960;
                               final kpiRow = wide
                                   ? Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Expanded(
                                           child: _CompactStatTile(
                                             icon: Icons.groups_outlined,
                                             title: 'Students',
                                             value: '${students.length}',
-                                            caption: '$activeStudents active in register',
+                                            caption:
+                                                '$activeStudents active in register',
                                             accent: cs.primary,
                                             onTap: onOpenStudents,
                                           ),
@@ -468,7 +523,8 @@ class _DashboardHome extends StatelessWidget {
                                             icon: Icons.school_outlined,
                                             title: 'Classes',
                                             value: '$activeClasses',
-                                            caption: '${classes.length} in master list',
+                                            caption:
+                                                '${classes.length} in master list',
                                             accent: const Color(0xFF0369A1),
                                             onTap: onOpenClasses,
                                           ),
@@ -476,14 +532,30 @@ class _DashboardHome extends StatelessWidget {
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: _CompactStatTile(
-                                            icon: Icons.account_balance_wallet_outlined,
+                                            icon: Icons
+                                                .account_balance_wallet_outlined,
                                             title: 'Fees collected',
-                                            value: _money.format(totalCollected),
+                                            value: _money.format(
+                                              totalCollected,
+                                            ),
                                             caption: '${fees.length} receipts',
                                             accent: const Color(0xFF0D9488),
                                             onTap: onOpenFees,
                                           ),
-                                        )
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: _CompactStatTile(
+                                            icon: Icons.payments_outlined,
+                                            title: 'Fees due',
+                                            value: _money.format(
+                                              totalFeesDemand,
+                                            ),
+                                            caption: 'Fee demand',
+                                            accent: const Color(0xFFD97706),
+                                            onTap: onOpenFees,
+                                          ),
+                                        ),
                                       ],
                                     )
                                   : Column(
@@ -492,7 +564,8 @@ class _DashboardHome extends StatelessWidget {
                                           icon: Icons.groups_outlined,
                                           title: 'Students',
                                           value: '${students.length}',
-                                          caption: '$activeStudents active in register',
+                                          caption:
+                                              '$activeStudents active in register',
                                           accent: cs.primary,
                                           onTap: onOpenStudents,
                                         ),
@@ -510,17 +583,28 @@ class _DashboardHome extends StatelessWidget {
                                           icon: Icons.school_outlined,
                                           title: 'Classes',
                                           value: '$activeClasses',
-                                          caption: '${classes.length} in master list',
+                                          caption:
+                                              '${classes.length} in master list',
                                           accent: const Color(0xFF0369A1),
                                           onTap: onOpenClasses,
                                         ),
                                         const SizedBox(height: 10),
                                         _CompactStatTile(
-                                          icon: Icons.account_balance_wallet_outlined,
+                                          icon: Icons
+                                              .account_balance_wallet_outlined,
                                           title: 'Fees collected',
                                           value: _money.format(totalCollected),
                                           caption: '${fees.length} receipts',
                                           accent: const Color(0xFF0D9488),
+                                          onTap: onOpenFees,
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _CompactStatTile(
+                                          icon: Icons.payments_outlined,
+                                          title: 'Fees due',
+                                          value: _money.format(totalFeesDemand),
+                                          caption: 'Total annual fee demand',
+                                          accent: const Color(0xFFD97706),
                                           onTap: onOpenFees,
                                         ),
                                       ],
@@ -542,7 +626,8 @@ class _DashboardHome extends StatelessWidget {
                                   _DashboardShortcut(
                                     icon: Icons.person_add_alt_1_outlined,
                                     title: 'New admission',
-                                    subtitle: 'Register a student for the current session',
+                                    subtitle:
+                                        'Register a student for the current session',
                                     accent: const Color(0xFF16A34A),
                                     onTap: onNewAdmission,
                                   ),
@@ -550,7 +635,8 @@ class _DashboardHome extends StatelessWidget {
                                   _DashboardShortcut(
                                     icon: Icons.receipt_long_outlined,
                                     title: 'Record fee collection',
-                                    subtitle: 'Create a receipt against fee heads',
+                                    subtitle:
+                                        'Create a receipt against fee heads',
                                     accent: const Color(0xFFEA580C),
                                     onTap: onNewCollection,
                                   ),
@@ -566,7 +652,8 @@ class _DashboardHome extends StatelessWidget {
                                   _DashboardShortcut(
                                     icon: Icons.menu_book_outlined,
                                     title: 'Classes & annual fees',
-                                    subtitle: 'Edit the class master used in admissions',
+                                    subtitle:
+                                        'Edit the class master used in admissions',
                                     accent: const Color(0xFF0369A1),
                                     onTap: onOpenClasses,
                                   ),
@@ -677,69 +764,72 @@ class _CompactStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: Colors.white,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+    return SizedBox(
+      height: 88,
+      child: Material(
+        color: Colors.white,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: accent, size: 20),
                 ),
-                child: Icon(icon, color: accent, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.hintColor,
-                        fontWeight: FontWeight.w700,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.hintColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                        height: 1.1,
+                      const SizedBox(height: 2),
+                      Text(
+                        value,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                          height: 1.1,
+                        ),
                       ),
-                    ),
-                    Text(
-                      caption,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.hintColor,
-                        fontSize: 11,
+                      Text(
+                        caption,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.hintColor,
+                          fontSize: 11,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (onTap != null)
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: theme.hintColor,
-                  size: 22,
-                ),
-            ],
+                if (onTap != null)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: theme.hintColor,
+                    size: 22,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -794,7 +884,9 @@ class _DashboardShortcut extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(

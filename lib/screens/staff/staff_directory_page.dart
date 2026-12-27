@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../staff/staff_repository.dart';
-import '../common/roster_toolbar_helpers.dart' show
-    pickRosterDate,
-    rosterFiltersButton,
-    rosterSearchButton,
-    rosterSearchField,
-    rosterToolbarHeightFor,
-    RosterFilterDateRow,
-    RosterFilterPopupActions,
-    showAnchoredFilterPopup;
+import '../common/roster_toolbar_helpers.dart'
+    show
+        pickRosterDate,
+        rosterFiltersButton,
+        rosterSearchButton,
+        rosterSearchField,
+        rosterToolbarHeightFor,
+        RosterFilterDateRow,
+        RosterFilterPopupActions,
+        showAnchoredFilterPopup;
 import '../common/school_roster_listing.dart';
 import '../students/widgets/filter_dropdown.dart';
 
@@ -58,7 +59,11 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
     if (j == null) return false;
     final day = DateTime(j.year, j.month, j.day);
     if (_joinedFrom != null) {
-      final start = DateTime(_joinedFrom!.year, _joinedFrom!.month, _joinedFrom!.day);
+      final start = DateTime(
+        _joinedFrom!.year,
+        _joinedFrom!.month,
+        _joinedFrom!.day,
+      );
       if (day.isBefore(start)) return false;
     }
     if (_joinedTo != null) {
@@ -81,12 +86,15 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
   List<StaffMember> _filterAndSort(List<StaffMember> all) {
     final q = _appliedQuery.toLowerCase();
     var list = all.where((s) {
-      final byDept = _deptFilter == 'All departments' || s.department == _deptFilter;
+      final byDept =
+          _deptFilter == 'All departments' || s.department == _deptFilter;
       final byJoinYear =
-          _joinYearFilter == 'All years' || (s.joinedOn != null && '${s.joinedOn!.year}' == _joinYearFilter);
+          _joinYearFilter == 'All years' ||
+          (s.joinedOn != null && '${s.joinedOn!.year}' == _joinYearFilter);
       final byRole = _roleFilter == 'All roles' || s.role.label == _roleFilter;
       final statusLabel = s.isActive ? 'Active' : 'Inactive';
-      final byStatus = _statusFilter == 'All statuses' || statusLabel == _statusFilter;
+      final byStatus =
+          _statusFilter == 'All statuses' || statusLabel == _statusFilter;
       final bySearch = q.isEmpty
           ? true
           : [
@@ -103,12 +111,20 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
               s.qualification,
               s.notes,
             ].join(' ').toLowerCase().contains(q);
-      return byDept && byJoinYear && byRole && byStatus && bySearch && _inJoinedDateRange(s);
+      return byDept &&
+          byJoinYear &&
+          byRole &&
+          byStatus &&
+          bySearch &&
+          _inJoinedDateRange(s);
     }).toList();
 
     switch (_sortLabel) {
       case 'Name A–Z':
-        list.sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+        list.sort(
+          (a, b) =>
+              a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+        );
       case 'Employee ID':
         list.sort((a, b) {
           final ea = a.employeeId.isNotEmpty ? a.employeeId : a.id;
@@ -145,7 +161,9 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
               children: [
                 Text(
                   'Filters',
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 RosterFilterDateRow(
@@ -168,12 +186,7 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
                 FilterDropdown(
                   label: 'Role',
                   value: role,
-                  options: const [
-                    'All roles',
-                    'Teacher',
-                    'Admin',
-                    'Support',
-                  ],
+                  options: const ['All roles', 'Teacher', 'Admin', 'Support'],
                   onChanged: (v) => setDialog(() => role = v),
                 ),
                 const SizedBox(height: 12),
@@ -208,7 +221,9 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
                       _sortLabel = sort;
                       _joinedFrom = from;
                       _joinedTo = to;
-                      if (_joinedFrom != null && _joinedTo != null && _joinedFrom!.isAfter(_joinedTo!)) {
+                      if (_joinedFrom != null &&
+                          _joinedTo != null &&
+                          _joinedFrom!.isAfter(_joinedTo!)) {
                         final a = _joinedFrom;
                         _joinedFrom = _joinedTo;
                         _joinedTo = a;
@@ -234,10 +249,14 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
       stream: widget.repo.watchStaff(),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
 
         final all = snap.data!;
-        final depts = <String>{for (final s in all) if (s.department.isNotEmpty) s.department}.toList()..sort();
+        final depts = <String>{
+          for (final s in all)
+            if (s.department.isNotEmpty) s.department,
+        }.toList()..sort();
         final deptOptions = <String>[
           'All departments',
           ...depts.where((d) => d != 'All departments'),
@@ -245,8 +264,7 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
         final joinYears = <String>{
           for (final s in all)
             if (s.joinedOn != null) '${s.joinedOn!.year}',
-        }.toList()
-          ..sort((a, b) => b.compareTo(a));
+        }.toList()..sort((a, b) => b.compareTo(a));
         final joinYearOptions = <String>[
           'All years',
           ...joinYears.where((y) => y != 'All years'),
@@ -254,7 +272,9 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
 
         final filtered = _filterAndSort(all);
         final total = filtered.length;
-        final totalPages = total == 0 ? 1 : ((total + _pageSize - 1) / _pageSize).ceil();
+        final totalPages = total == 0
+            ? 1
+            : ((total + _pageSize - 1) / _pageSize).ceil();
         final pageIdx = total == 0 ? 0 : _pageIndex.clamp(0, totalPages - 1);
         final start = pageIdx * _pageSize;
         final pageRows = filtered.skip(start).take(_pageSize).toList();
@@ -358,112 +378,166 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final tableW = math.max(c.maxWidth, 1100.0);
-                    return Scrollbar(
-                      thumbVisibility: c.maxWidth < 1100,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: tableW,
-                          height: c.maxHeight,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
-                                SchoolTableHeaderRow(
-                                  cells: [
-                                    _hCell('Joined', flex: 2),
-                                    _hCell('Employee ID', flex: 2),
-                                    _hCell('Staff', flex: 3),
-                                    _hCell('Contact', flex: 3),
-                                    _hCell('Department', flex: 2),
-                                    _hCell('Role', flex: 2),
-                                    SizedBox(width: 88, child: _hText('Action')),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: pageRows.isEmpty
-                                      ? Center(
-                                          child: Text(
-                                            'No staff match your filters.',
-                                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor),
-                                          ),
-                                        )
-                                      : ListView.separated(
-                                          itemCount: pageRows.length,
-                                          separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
-                                          itemBuilder: (context, i) {
-                                            final s = pageRows[i];
-                                            final joined = s.joinedOn != null ? _dateFmt.format(s.joinedOn!) : '—';
-                                            return Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(joined, style: const TextStyle(fontSize: 13)),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(
-                                                      s.employeeId.isNotEmpty ? s.employeeId : s.id,
-                                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(s.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                                        if (s.designation.isNotEmpty)
-                                                          Text(
-                                                            s.designation,
-                                                            style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        if (s.phone.isNotEmpty)
-                                                          Text(s.phone, style: const TextStyle(fontSize: 13)),
-                                                        if (s.email.isNotEmpty)
-                                                          Text(
-                                                            s.email,
-                                                            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                                                          ),
-                                                        if (s.phone.isEmpty && s.email.isEmpty) const Text('—'),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  Expanded(flex: 2, child: Text(s.department)),
-                                                  Expanded(
-                                                    flex: 2,
-                                                    child: Text(s.role.label),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 88,
-                                                    child: SchoolViewButton(
-                                                      onPressed: () => widget.onViewStaff(s),
-                                                    ),
-                                                  ),
-                                                ],
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: tableW,
+                        height: c.maxHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              SchoolTableHeaderRow(
+                                cells: [
+                                  _hCell('Joined', flex: 2),
+                                  _hCell('Employee ID', flex: 2),
+                                  _hCell('Staff', flex: 3),
+                                  _hCell('Contact', flex: 3),
+                                  _hCell('Department', flex: 2),
+                                  _hCell('Role', flex: 2),
+                                  SizedBox(width: 88, child: _hText('Action')),
+                                ],
+                              ),
+                              Expanded(
+                                child: pageRows.isEmpty
+                                    ? Center(
+                                        child: Text(
+                                          'No staff match your filters.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme.hintColor,
                                               ),
-                                            );
-                                          },
                                         ),
-                                ),
-                              ],
-                            ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: pageRows.length,
+                                        separatorBuilder: (_, __) => Divider(
+                                          height: 1,
+                                          color: Colors.grey.shade200,
+                                        ),
+                                        itemBuilder: (context, i) {
+                                          final s = pageRows[i];
+                                          final joined = s.joinedOn != null
+                                              ? _dateFmt.format(s.joinedOn!)
+                                              : '—';
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    joined,
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    s.employeeId.isNotEmpty
+                                                        ? s.employeeId
+                                                        : s.id,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        s.fullName,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                      if (s
+                                                          .designation
+                                                          .isNotEmpty)
+                                                        Text(
+                                                          s.designation,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade700,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      if (s.phone.isNotEmpty)
+                                                        Text(
+                                                          s.phone,
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 13,
+                                                              ),
+                                                        ),
+                                                      if (s.email.isNotEmpty)
+                                                        Text(
+                                                          s.email,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                      if (s.phone.isEmpty &&
+                                                          s.email.isEmpty)
+                                                        const Text('—'),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(s.department),
+                                                ),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: Text(s.role.label),
+                                                ),
+                                                SizedBox(
+                                                  width: 88,
+                                                  child: SchoolViewButton(
+                                                    onPressed: () =>
+                                                        widget.onViewStaff(s),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -490,10 +564,7 @@ class _StaffDirectoryPageState extends State<StaffDirectoryPage> {
   }
 
   static Widget _hCell(String t, {required int flex}) {
-    return Expanded(
-      flex: flex,
-      child: _hText(t),
-    );
+    return Expanded(flex: flex, child: _hText(t));
   }
 
   static Widget _hText(String t) {

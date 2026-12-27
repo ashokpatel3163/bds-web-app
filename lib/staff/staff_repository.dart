@@ -121,7 +121,9 @@ class StaffRepository {
   /// Employee id is assigned only by the server.
   Future<(String?, String?)> addStaff(StaffDraft draft, {String? portalPassword}) async {
     try {
-      final userType = draft.role == StaffRole.teacher ? 'TEACHER' : 'WORKER';
+      // print('Adding staff: asdfsdlfj ${draft.role.label}');
+      final userType = draft.role.label.toUpperCase();
+      print("asdfasdfsdfsfd ${userType}");
       final pw = (portalPassword != null && portalPassword.trim().isNotEmpty)
           ? portalPassword.trim()
           : _tempPassword();
@@ -176,6 +178,7 @@ class StaffRepository {
         StaffRole.teacher => 'teacher',
         StaffRole.adminStaff => 'adminStaff',
         StaffRole.support => 'support',
+        StaffRole.driver => 'driver',
       };
 
   /// Updates staff via `PATCH /onboarding/details` (personalDetails + profilePatch). [current] preserves employee id / portal flags.
@@ -242,13 +245,14 @@ StaffRole _parseStaffRole(String? r) => switch (r) {
       _ => StaffRole.support,
     };
 
-enum StaffRole { teacher, adminStaff, support }
+enum StaffRole { teacher, adminStaff, support, driver }
 
 extension StaffRoleLabel on StaffRole {
   String get label => switch (this) {
         StaffRole.teacher => 'Teacher',
         StaffRole.adminStaff => 'Admin',
         StaffRole.support => 'Support',
+        StaffRole.driver => 'Driver',
       };
 }
 
