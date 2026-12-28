@@ -29,11 +29,14 @@ class _PermissionsManagementPageState extends State<PermissionsManagementPage> {
     });
   }
 
-  Future<void> _toggle(AdminRecord admin, {bool? edit, bool? delete}) async {
+  Future<void> _toggle(AdminRecord admin,
+      {bool? edit, bool? delete, bool? showCollectedFees, bool? showDueAmount}) async {
     final ok = await _repo.setAdminPermissions(
       email: admin.email,
       editEnabled: edit ?? admin.editEnabled,
       deleteEnabled: delete ?? admin.deleteEnabled,
+      showCollectedFees: showCollectedFees ?? admin.showCollectedFees,
+      showDueAmount: showDueAmount ?? admin.showDueAmount,
     );
     if (ok) await _load();
   }
@@ -72,7 +75,7 @@ class _PermissionsManagementPageState extends State<PermissionsManagementPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Control Edit and Delete permissions for Admin accounts.',
+                    'Control Edit, Delete, and Dashboard fee-visibility permissions for Admin accounts.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
@@ -131,6 +134,33 @@ class _PermissionsManagementPageState extends State<PermissionsManagementPage> {
                                             value: admin.deleteEnabled,
                                             onChanged: (v) => _toggle(
                                                 admin, delete: v),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: [
+                                          const Text('Show Collected Fees',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w600)),
+                                          const Spacer(),
+                                          Switch(
+                                            value: admin.showCollectedFees,
+                                            onChanged: (v) => _toggle(
+                                                admin,
+                                                showCollectedFees: v),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: [
+                                          const Text('Show Due Amount',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w600)),
+                                          const Spacer(),
+                                          Switch(
+                                            value: admin.showDueAmount,
+                                            onChanged: (v) => _toggle(
+                                                admin, showDueAmount: v),
                                           ),
                                         ],
                                       ),

@@ -71,6 +71,8 @@ class _DashboardShellState extends State<DashboardShell> {
         classRepo: _classRepo,
         feeRepo: _feeRepo,
         transportRepo: TransportRepository(),
+        showCollectedFees: widget.user.showCollectedFees,
+        showDueAmount: widget.user.showDueAmount,
         onOpenStudents: () => setState(() {
           _section = ShellSection.students;
           _studentsRoute = StudentsRoute.list;
@@ -417,6 +419,8 @@ class _DashboardHome extends StatelessWidget {
     required this.classRepo,
     required this.feeRepo,
     required this.transportRepo,
+    required this.showCollectedFees,
+    required this.showDueAmount,
     required this.onOpenStudents,
     required this.onNewAdmission,
     required this.onOpenStaff,
@@ -432,6 +436,8 @@ class _DashboardHome extends StatelessWidget {
   final SchoolClassRepository classRepo;
   final FeeRepository feeRepo;
   final TransportRepository transportRepo;
+  final bool showCollectedFees;
+  final bool showDueAmount;
   final VoidCallback onOpenStudents;
   final VoidCallback onNewAdmission;
   final VoidCallback onOpenStaff;
@@ -546,35 +552,39 @@ class _DashboardHome extends StatelessWidget {
                                             onTap: onOpenClasses,
                                           ),
                                         ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          flex: 3,
-                                          child: _CompactStatTile(
-                                            icon: Icons
-                                                .account_balance_wallet_outlined,
-                                            title: 'Fees collected',
-                                            value: _money.format(
-                                              totalCollected,
+                                        if (showCollectedFees) ...[
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            flex: 3,
+                                            child: _CompactStatTile(
+                                              icon: Icons
+                                                  .account_balance_wallet_outlined,
+                                              title: 'Fees collected',
+                                              value: _money.format(
+                                                totalCollected,
+                                              ),
+                                              caption: '${fees.length} receipts',
+                                              accent: const Color(0xFF0D9488),
+                                              onTap: onOpenFees,
                                             ),
-                                            caption: '${fees.length} receipts',
-                                            accent: const Color(0xFF0D9488),
-                                            onTap: onOpenFees,
                                           ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          flex: 3,
-                                          child: _CompactStatTile(
-                                            icon: Icons.payments_outlined,
-                                            title: 'Fees due',
-                                            value: _money.format(
-                                              totalFeesDemand,
+                                        ],
+                                        if (showDueAmount) ...[
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            flex: 3,
+                                            child: _CompactStatTile(
+                                              icon: Icons.payments_outlined,
+                                              title: 'Fees due',
+                                              value: _money.format(
+                                                totalFeesDemand,
+                                              ),
+                                              caption: 'Fee demand',
+                                              accent: const Color(0xFFD97706),
+                                              onTap: onOpenFees,
                                             ),
-                                            caption: 'Fee demand',
-                                            accent: const Color(0xFFD97706),
-                                            onTap: onOpenFees,
                                           ),
-                                        ),
+                                        ],
                                       ],
                                     )
                                   : Column(
@@ -607,25 +617,29 @@ class _DashboardHome extends StatelessWidget {
                                           accent: const Color(0xFF0369A1),
                                           onTap: onOpenClasses,
                                         ),
-                                        const SizedBox(height: 10),
-                                        _CompactStatTile(
-                                          icon: Icons
-                                              .account_balance_wallet_outlined,
-                                          title: 'Fees collected',
-                                          value: _money.format(totalCollected),
-                                          caption: '${fees.length} receipts',
-                                          accent: const Color(0xFF0D9488),
-                                          onTap: onOpenFees,
-                                        ),
-                                        const SizedBox(height: 10),
-                                        _CompactStatTile(
-                                          icon: Icons.payments_outlined,
-                                          title: 'Fees due',
-                                          value: _money.format(totalFeesDemand),
-                                          caption: 'Total annual fee demand',
-                                          accent: const Color(0xFFD97706),
-                                          onTap: onOpenFees,
-                                        ),
+                                        if (showCollectedFees) ...[
+                                          const SizedBox(height: 10),
+                                          _CompactStatTile(
+                                            icon: Icons
+                                                .account_balance_wallet_outlined,
+                                            title: 'Fees collected',
+                                            value: _money.format(totalCollected),
+                                            caption: '${fees.length} receipts',
+                                            accent: const Color(0xFF0D9488),
+                                            onTap: onOpenFees,
+                                          ),
+                                        ],
+                                        if (showDueAmount) ...[
+                                          const SizedBox(height: 10),
+                                          _CompactStatTile(
+                                            icon: Icons.payments_outlined,
+                                            title: 'Fees due',
+                                            value: _money.format(totalFeesDemand),
+                                            caption: 'Fee demand',
+                                            accent: const Color(0xFFD97706),
+                                            onTap: onOpenFees,
+                                          ),
+                                        ],
                                       ],
                                     );
 

@@ -51,6 +51,8 @@ class UserCredentialsRepository {
         'role': 'superadmin',
         'editEnabled': true,
         'deleteEnabled': true,
+        'showCollectedFees': true,
+        'showDueAmount': true,
       };
       changed = true;
     }
@@ -61,6 +63,8 @@ class UserCredentialsRepository {
         'role': 'admin',
         'editEnabled': true,
         'deleteEnabled': true,
+        'showCollectedFees': true,
+        'showDueAmount': true,
       };
       changed = true;
     }
@@ -84,11 +88,15 @@ class UserCredentialsRepository {
     final role = record['role'] as String? ?? 'admin';
     final editEnabled = record['editEnabled'] as bool? ?? true;
     final deleteEnabled = record['deleteEnabled'] as bool? ?? true;
+    final showCollectedFees = record['showCollectedFees'] as bool? ?? true;
+    final showDueAmount = record['showDueAmount'] as bool? ?? true;
     return AppUser(
       email: emailLower,
       role: role,
       editEnabled: editEnabled,
       deleteEnabled: deleteEnabled,
+      showCollectedFees: showCollectedFees,
+      showDueAmount: showDueAmount,
     );
   }
 
@@ -107,6 +115,8 @@ class UserCredentialsRepository {
               role: e.value['role'] as String? ?? 'admin',
               editEnabled: e.value['editEnabled'] as bool? ?? true,
               deleteEnabled: e.value['deleteEnabled'] as bool? ?? true,
+              showCollectedFees: e.value['showCollectedFees'] as bool? ?? true,
+              showDueAmount: e.value['showDueAmount'] as bool? ?? true,
             ))
         .toList()
       ..sort((a, b) => a.email.compareTo(b.email));
@@ -126,6 +136,8 @@ class UserCredentialsRepository {
       'role': 'admin',
       'editEnabled': true,
       'deleteEnabled': true,
+      'showCollectedFees': true,
+      'showDueAmount': true,
     };
     await _saveAdminsRaw(admins);
     return true;
@@ -162,6 +174,8 @@ class UserCredentialsRepository {
     required String email,
     required bool editEnabled,
     required bool deleteEnabled,
+    required bool showCollectedFees,
+    required bool showDueAmount,
   }) async {
     await _ensureDefaults();
     final emailLower = email.trim().toLowerCase();
@@ -171,6 +185,8 @@ class UserCredentialsRepository {
     if (record == null) return false;
     record['editEnabled'] = editEnabled;
     record['deleteEnabled'] = deleteEnabled;
+    record['showCollectedFees'] = showCollectedFees;
+    record['showDueAmount'] = showDueAmount;
     await _saveAdminsRaw(admins);
     return true;
   }
@@ -187,6 +203,8 @@ class AdminRecord {
     required this.role,
     this.editEnabled = true,
     this.deleteEnabled = true,
+    this.showCollectedFees = true,
+    this.showDueAmount = true,
   });
 
   String email;
@@ -194,4 +212,6 @@ class AdminRecord {
   String role;
   bool editEnabled;
   bool deleteEnabled;
+  bool showCollectedFees;
+  bool showDueAmount;
 }
