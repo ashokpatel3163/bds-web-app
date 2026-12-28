@@ -21,6 +21,9 @@ import '../staff/staff_detail_page.dart';
 import '../staff/staff_directory_page.dart';
 import '../staff/staff_edit_page.dart';
 import '../classes/classes_setup_page.dart';
+import '../../auth/user_credentials_repository.dart';
+import 'create_admin_page.dart';
+import 'permissions_management_page.dart';
 import 'app_sidebar.dart';
 import 'top_bar.dart';
 
@@ -45,6 +48,7 @@ class _DashboardShellState extends State<DashboardShell> {
   late final StaffRepository _staffRepo;
   late final FeeRepository _feeRepo;
   late final SchoolClassRepository _classRepo;
+  late final UserCredentialsRepository _credRepo;
 
   @override
   void initState() {
@@ -53,6 +57,7 @@ class _DashboardShellState extends State<DashboardShell> {
     _staffRepo = StaffRepository();
     _feeRepo = FeeRepository();
     _classRepo = SchoolClassRepository();
+    _credRepo = UserCredentialsRepository();
   }
 
   @override
@@ -171,6 +176,8 @@ class _DashboardShellState extends State<DashboardShell> {
       ShellSection.transports => const VillageTransportChargesPage(),
       ShellSection.busManagement => const BusManagementPage(),
       ShellSection.books => const BooksChargesPage(),
+      ShellSection.createAdmin => const CreateAdminPage(),
+      ShellSection.permissions => const PermissionsManagementPage(),
     };
 
     void onNav(ShellSection s) {
@@ -202,6 +209,7 @@ class _DashboardShellState extends State<DashboardShell> {
             selected: _section,
             onSelect: onNav,
             onLogout: widget.onLogout,
+            user: widget.user,
           ),
         ),
         body: Column(
@@ -220,6 +228,7 @@ class _DashboardShellState extends State<DashboardShell> {
             selected: _section,
             onSelect: onNav,
             onLogout: widget.onLogout,
+            user: widget.user,
           ),
           Expanded(
             child: Column(
@@ -389,6 +398,8 @@ class _DashboardShellState extends State<DashboardShell> {
       ShellSection.transports => 'Transport (Village Charges)',
       ShellSection.busManagement => 'Bus Management',
       ShellSection.books => 'Books Management',
+      ShellSection.createAdmin => 'Create Admin',
+      ShellSection.permissions => 'Permissions Management',
     };
   }
 }

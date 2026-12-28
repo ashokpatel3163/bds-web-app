@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/app_user.dart';
+
 enum ShellSection {
   dashboard,
   students,
@@ -9,6 +11,8 @@ enum ShellSection {
   transports,
   busManagement,
   books,
+  createAdmin,
+  permissions,
 }
 
 class AppSidebar extends StatelessWidget {
@@ -17,11 +21,13 @@ class AppSidebar extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onLogout,
+    this.user,
   });
 
   final ShellSection selected;
   final ValueChanged<ShellSection> onSelect;
   final VoidCallback onLogout;
+  final AppUser? user;
 
   @override
   Widget build(BuildContext context) {
@@ -79,19 +85,51 @@ class AppSidebar extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'BDS',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.2,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'BDS',
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  user?.isSuperAdmin == true
+                                      ? 'SUPER ADMIN'
+                                      : 'ADMIN',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 10,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 6),
                           Text(
-                            'Admin',
+                            user?.email.isNotEmpty == true
+                                ? user!.email
+                                : 'admin@bds.com',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: Colors.white.withValues(alpha: 0.92),
                               fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
                           ),
                         ],
@@ -166,6 +204,20 @@ class AppSidebar extends StatelessWidget {
                   selected: selected == ShellSection.books,
                   onTap: () => onSelect(ShellSection.books),
                 ),
+                if (user?.isSuperAdmin == true) ...[
+                  _NavItem(
+                    icon: Icons.person_add_outlined,
+                    label: 'Create Admin',
+                    selected: selected == ShellSection.createAdmin,
+                    onTap: () => onSelect(ShellSection.createAdmin),
+                  ),
+                  _NavItem(
+                    icon: Icons.admin_panel_settings_outlined,
+                    label: 'Permissions',
+                    selected: selected == ShellSection.permissions,
+                    onTap: () => onSelect(ShellSection.permissions),
+                  ),
+                ],
               ],
             ),
           ),

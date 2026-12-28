@@ -1,23 +1,197 @@
+import 'dart:convert';
+
 import 'app_user.dart';
 import 'password_utils.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Admin-only static demo login (no network).
+/// Manages Super Admin and Admin user credentials and permissions.
+/// Super Admin can create, view, and delete Admin accounts, and control
+/// Edit/Delete permissions for each admin.
+/// Admins and their permissions are persisted in shared_preferences so they
+/// survive across repository instances and app restarts.
 class UserCredentialsRepository {
   UserCredentialsRepository();
 
+  static const String _superAdminEmail = 'superadmin@bds.com';
+  static const String _superAdminPasswordHash =
+      '0eeaa9fdda267f5bf6f0b4fe2fabb4133c1b8689d02832052fb90d129ea3093f'; // SuperAdmin123
+
   static const String _adminEmail = 'admin@bds.com';
   static const String _adminPasswordHash =
-      '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9';
+      '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9'; // admin123
+
+  static const String _kAdminsKey = 'bds_admins';
+
+  Future<SharedPreferences> _getPrefs() => SharedPreferences.getInstance();
+
+  Future<Map<String, dynamic>> _loadAdminsRaw() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(_kAdminsKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveAdminsRaw(Map<String, dynamic> admins) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_kAdminsKey, jsonEncode(admins));
+  }
+
+  Future<void> _ensureDefaults() async {
+    final admins = await _loadAdminsRaw();
+    bool changed = false;
+    if (!admins.containsKey(_superAdminEmail)) {
+      admins[_superAdminEmail] = {
+        'email': _superAdminEmail,
+        'passwordHash': _superAdminPasswordHash,
+        'role': 'superadmin',
+        'editEnabled': true,
+        'deleteEnabled': true,
+      };
+      changed = true;
+    }
+    if (!admins.containsKey(_adminEmail)) {
+      admins[_adminEmail] = {
+        'email': _adminEmail,
+        'passwordHash': _adminPasswordHash,
+        'role': 'admin',
+        'editEnabled': true,
+        'deleteEnabled': true,
+      };
+      changed = true;
+    }
+    if (changed) await _saveAdminsRaw(admins);
+  }
 
   Future<AppUser?> signInWithEmailAndPassword({
     required String email,
     required String password,
   }) async {
+    await _ensureDefaults();
     final emailLower = email.trim().toLowerCase();
     final computed = sha256Hex(password);
 
-    if (emailLower != _adminEmail) return null;
-    if (computed.toLowerCase() != _adminPasswordHash.toLowerCase()) return null;
-    return const AppUser(email: _adminEmail);
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return null;
+    final storedHash = record['passwordHash'] as String?;
+    if (storedHash == null) return null;
+    if (computed.toLowerCase() != storedHash.toLowerCase()) return null;
+    final role = record['role'] as String? ?? 'admin';
+    final editEnabled = record['editEnabled'] as bool? ?? true;
+    final deleteEnabled = record['deleteEnabled'] as bool? ?? true;
+    return AppUser(
+      email: emailLower,
+      role: role,
+      editEnabled: editEnabled,
+      deleteEnabled: deleteEnabled,
+    );
   }
+
+  List<AdminRecord> getAdminsSync() {
+    return [];
+  }
+
+  Future<List<AdminRecord>> getAdmins() async {
+    await _ensureDefaults();
+    final admins = await _loadAdminsRaw();
+    return admins.entries
+        .where((e) => (e.value['role'] as String?) == 'admin')
+        .map((e) => AdminRecord(
+              email: e.key,
+              passwordHash: e.value['passwordHash'] as String? ?? '',
+              role: e.value['role'] as String? ?? 'admin',
+              editEnabled: e.value['editEnabled'] as bool? ?? true,
+              deleteEnabled: e.value['deleteEnabled'] as bool? ?? true,
+            ))
+        .toList()
+      ..sort((a, b) => a.email.compareTo(b.email));
+  }
+
+  Future<bool> createAdmin({
+    required String email,
+    required String password,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    final admins = await _loadAdminsRaw();
+    if (admins.containsKey(emailLower)) return false;
+    admins[emailLower] = {
+      'email': emailLower,
+      'passwordHash': sha256Hex(password),
+      'role': 'admin',
+      'editEnabled': true,
+      'deleteEnabled': true,
+    };
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> deleteAdmin(String email) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    if (emailLower == _adminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    if (!admins.containsKey(emailLower)) return false;
+    admins.remove(emailLower);
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> resetAdminPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['passwordHash'] = sha256Hex(newPassword);
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminPermissions({
+    required String email,
+    required bool editEnabled,
+    required bool deleteEnabled,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    record['editEnabled'] = editEnabled;
+    record['deleteEnabled'] = deleteEnabled;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  bool isSuperAdmin(String email) {
+    return email.trim().toLowerCase() == _superAdminEmail;
+  }
+}
+
+class AdminRecord {
+  AdminRecord({
+    required this.email,
+    required this.passwordHash,
+    required this.role,
+    this.editEnabled = true,
+    this.deleteEnabled = true,
+  });
+
+  String email;
+  String passwordHash;
+  String role;
+  bool editEnabled;
+  bool deleteEnabled;
 }
