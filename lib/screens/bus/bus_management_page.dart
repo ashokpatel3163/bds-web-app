@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
+import '../../common/pdf_fonts.dart';
+import '../../common/pdf_logo.dart';
 
 import '../../bus/bus_fleet_repository.dart';
 import '../common/roster_toolbar_helpers.dart'
@@ -1517,7 +1521,8 @@ class _FuelTabState extends State<_FuelTab> {
 
   Future<void> _exportPdf() async {
     try {
-      final doc = pw.Document();
+      final doc = pw.Document(theme: await PdfFonts.theme());
+      final logo = await PdfLogo.load();
       doc.addPage(
         pw.Page(
           pageFormat: PdfPageFormat.a4,
@@ -1527,20 +1532,20 @@ class _FuelTabState extends State<_FuelTab> {
             return pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(
-                  'BLOOMING DALES SR SEC SCHOOL RAMSEEN',
-                  style: pw.TextStyle(
-                    fontSize: 16,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.Text(
-                  'Fuel / Diesel Consumption Report',
-                  style: pw.TextStyle(
-                    fontSize: 14,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
+                pw.Row(children: [
+                  pw.Image(logo, width: 50, height: 50, fit: pw.BoxFit.contain),
+                  pw.SizedBox(width: 12),
+                  pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    pw.Text(
+                      'BLOOMING DALES SR SEC SCHOOL RAMSEEN',
+                      style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                    ),
+                    pw.Text(
+                      'Fuel / Diesel Consumption Report',
+                      style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                    ),
+                  ])),
+                ]),
                 pw.SizedBox(height: 6),
                 pw.Text(
                   'Generated: ${DateFormat('dd MMM yyyy hh:mm a').format(DateTime.now())}',
@@ -1608,7 +1613,7 @@ class _FuelTabState extends State<_FuelTab> {
                     ];
                   }).toList(),
                   headerDecoration: pw.BoxDecoration(
-                    color: PdfColor.fromInt(0xFF1F3864),
+                    color: PdfColor.fromInt(0xFF000000),
                   ),
                   headerStyle: pw.TextStyle(
                     color: PdfColors.white,
@@ -1654,7 +1659,7 @@ class _FuelTabState extends State<_FuelTab> {
                     ];
                   }).toList(),
                   headerDecoration: pw.BoxDecoration(
-                    color: PdfColor.fromInt(0xFF1F3864),
+                    color: PdfColor.fromInt(0xFF000000),
                   ),
                   headerStyle: pw.TextStyle(
                     color: PdfColors.white,

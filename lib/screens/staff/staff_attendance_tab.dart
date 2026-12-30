@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../staff/staff_attendance_edit_store.dart';
 import '../../staff/staff_repository.dart';
 
 /// Loads [GET /staff-attendance/me] for one staff member (vendorCode).
@@ -82,6 +83,65 @@ class _StaffAttendanceTabState extends State<StaffAttendanceTab> {
     }
   }
 
+  Future<void> _editAttendance() async {
+    DateTime selectedDate = DateTime.now();
+    String status = 'Present';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSt) {
+          return AlertDialog(
+            title: const Text('Edit Attendance'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(DateFormat('dd MMM yyyy').format(selectedDate)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setSt(() => selectedDate = picked);
+                  },
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: status,
+                  items: const [
+                    DropdownMenuItem(value: 'Present', child: Text('Present')),
+                    DropdownMenuItem(value: 'Half Day', child: Text('Half Day')),
+                    DropdownMenuItem(value: 'CL', child: Text('CL (Casual Leave)')),
+                    DropdownMenuItem(value: 'Leave', child: Text('Leave')),
+                  ],
+                  onChanged: (v) => setSt(() => status = v ?? 'Present'),
+                  decoration: const InputDecoration(labelText: 'Status'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  StaffAttendanceEditStore.set(
+                    widget.vendorCode,
+                    _ymd(selectedDate),
+                    status,
+                  );
+                  Navigator.of(ctx).pop();
+                  _load();
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        });
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -148,6 +208,19 @@ class _StaffAttendanceTabState extends State<StaffAttendanceTab> {
           ],
         ),
         const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: _editAttendance,
+            icon: const Icon(Icons.edit_calendar_outlined),
+            label: const Text('Edit Attendance'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (!_loading && _error == null && _rows.isNotEmpty) ...[
+          _TotalWorkingHoursSummary(rows: _rows),
+          const SizedBox(height: 12),
+        ],
         if (_error != null)
           Material(
             color: Colors.red.shade50,
@@ -219,6 +292,57 @@ class _StaffAttendanceTabState extends State<StaffAttendanceTab> {
 
 enum _Range { defaultBackend, week, month, quarter }
 
+class _TotalWorkingHoursSummary extends StatelessWidget {
+  const _TotalWorkingHoursSummary({required this.rows});
+
+  final List<StaffAttendanceRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    int totalMinutes = 0;
+    int inProgress = 0;
+    for (final r in rows) {
+      if (r.checkInAt == null) continue;
+      if (r.checkOutAt == null) {
+        inProgress++;
+        continue;
+      }
+      final diff = r.checkOutAt!.toLocal().difference(r.checkInAt!.toLocal());
+      if (!diff.isNegative) totalMinutes += diff.inMinutes;
+    }
+    final h = totalMinutes ~/ 60;
+    final m = totalMinutes % 60;
+    final label = h == 0
+        ? '$m min'
+        : (m == 0 ? '$h hr' : '$h hr $m min');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.timer_outlined, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            'Total Working Hours (this range): $label',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          if (inProgress > 0) ...[
+            const SizedBox(width: 12),
+            Text(
+              '• $inProgress in progress',
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _AttendanceTable extends StatelessWidget {
   const _AttendanceTable({
     required this.rows,
@@ -248,7 +372,8 @@ class _AttendanceTable extends StatelessWidget {
               0: FlexColumnWidth(1.4),
               1: FlexColumnWidth(1),
               2: FlexColumnWidth(1),
-              3: FlexColumnWidth(1.6),
+              3: FlexColumnWidth(1.3),
+              4: FlexColumnWidth(1.6),
             },
             border: TableBorder.all(color: const Color(0xFFE2E8F0)),
             children: [
@@ -258,6 +383,7 @@ class _AttendanceTable extends StatelessWidget {
                   _th('Work date'),
                   _th('Check-in'),
                   _th('Check-out'),
+                  _th('Working Hours'),
                   _th('Location notes'),
                 ],
               ),
@@ -267,6 +393,7 @@ class _AttendanceTable extends StatelessWidget {
                     _td(_formatWorkDate(r.workDate, dateFmt), theme),
                     _td(_formatTime(r.checkInAt, timeFmt), theme),
                     _td(_formatTime(r.checkOutAt, timeFmt), theme),
+                    _td(_workingHours(r.checkInAt, r.checkOutAt), theme),
                     _td(_locationLine(r.checkInLocation, r.checkOutLocation), theme),
                   ],
                 ),
@@ -300,6 +427,19 @@ String _formatWorkDate(String workDate, DateFormat dateFmt) {
 String _formatTime(DateTime? t, DateFormat timeFmt) {
   if (t == null) return '—';
   return timeFmt.format(t.toLocal());
+}
+
+String _workingHours(DateTime? checkIn, DateTime? checkOut) {
+  if (checkIn == null) return '—';
+  if (checkOut == null) return 'In Progress';
+  final diff = checkOut.toLocal().difference(checkIn.toLocal());
+  if (diff.isNegative) return '—';
+  final h = diff.inHours;
+  final m = diff.inMinutes % 60;
+  if (h == 0 && m == 0) return '0 min';
+  if (h == 0) return '$m min';
+  if (m == 0) return '$h hr';
+  return '$h hr $m min';
 }
 
 String _locationLine(String inLoc, String outLoc) {
@@ -350,6 +490,7 @@ class _AttendanceCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text('In: ${_formatTime(checkInAt, timeFmt)}', style: theme.textTheme.bodyMedium),
             Text('Out: ${_formatTime(checkOutAt, timeFmt)}', style: theme.textTheme.bodyMedium),
+            Text('Working Hours: ${_workingHours(checkInAt, checkOutAt)}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             if (checkInLocation.isNotEmpty || checkOutLocation.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(

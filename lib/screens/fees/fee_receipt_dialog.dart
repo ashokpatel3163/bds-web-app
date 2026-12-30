@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../common/pdf_fonts.dart';
+import '../../common/pdf_logo.dart';
 import '../../fees/fee_repository.dart';
 
 const _schoolName = 'BLOOMING DALES SR SEC SCHOOL RAMSEEN';
@@ -98,15 +101,22 @@ Future<void> showFeeReceiptDialog(BuildContext context, FeeReceipt fee) async {
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
           FilledButton.icon(
             onPressed: () async {
-              final doc = pw.Document();
+              final logo = await PdfLogo.load();
+              final doc = pw.Document(theme: await PdfFonts.theme());
               doc.addPage(pw.Page(
                 pageFormat: PdfPageFormat.a4,
                 margin: const pw.EdgeInsets.all(20),
                 build: (pw.Context c) {
                   return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-                    pw.Center(child: pw.Text(_schoolName, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
-                    pw.Center(child: pw.Text('Ramseen', style: const pw.TextStyle(fontSize: 10))),
-                    pw.Center(child: pw.Text('FEE PAYMENT RECEIPT', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold))),
+                    pw.Row(children: [
+                      pw.Image(logo, width: 60, height: 60, fit: pw.BoxFit.contain),
+                      pw.SizedBox(width: 12),
+                      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                        pw.Text(_schoolName, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+                        pw.Text('Ramseen', style: const pw.TextStyle(fontSize: 10)),
+                        pw.Text('FEE PAYMENT RECEIPT', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                      ])),
+                    ]),
                     pw.Divider(),
                     pw.Row(children: [
                       pw.Expanded(child: pw.Text('Receipt No: ${fee.receiptNo}')),
@@ -134,7 +144,7 @@ Future<void> showFeeReceiptDialog(BuildContext context, FeeReceipt fee) async {
                         ['Total', _inr(totalPaid)],
                       ],
                       headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                      cellAlignment: pw.Alignment.centerRight,
+                      cellAlignment: pw.Alignment.center,
                       border: pw.TableBorder.all(),
                     ),
                     pw.SizedBox(height: 6),
@@ -151,7 +161,7 @@ Future<void> showFeeReceiptDialog(BuildContext context, FeeReceipt fee) async {
                       pw.Text('Principal Signature'),
                     ]),
                     pw.SizedBox(height: 8),
-                    pw.Center(child: pw.Text('Thank You for Choosing BLOOMING DALES SR SEC SCHOOL RAMSEEN')),
+                    pw.Center(child: pw.Text('Thank You for Choosing BLOOMING DALES SR SEC SCHOOL RAMSEEN', style: pw.TextStyle(fontWeight: pw.FontWeight.bold))),
                   ]);
                 },
               ));

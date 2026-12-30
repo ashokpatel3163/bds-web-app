@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
+import '../../common/pdf_fonts.dart';
+import '../../common/pdf_logo.dart';
 
 class FuelEntryPage extends StatefulWidget {
   const FuelEntryPage({super.key});
@@ -236,7 +240,8 @@ class _FuelEntryPageState extends State<FuelEntryPage> {
   double get _avgRate => _totalQty > 0 ? _totalFuel / _totalQty : 0;
 
   Future<void> _exportPdf() async {
-    final doc = pw.Document();
+    final doc = pw.Document(theme: await PdfFonts.theme());
+    final logo = await PdfLogo.load();
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
@@ -246,20 +251,20 @@ class _FuelEntryPageState extends State<FuelEntryPage> {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                'BLOOMING DALES SR SEC SCHOOL RAMSEEN',
-                style: pw.TextStyle(
-                  fontSize: 16,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.Text(
-                'Fuel / Diesel Consumption Report',
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
+              pw.Row(children: [
+                pw.Image(logo, width: 50, height: 50, fit: pw.BoxFit.contain),
+                pw.SizedBox(width: 12),
+                pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text(
+                    'BLOOMING DALES SR SEC SCHOOL RAMSEEN',
+                    style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Text(
+                    'Fuel / Diesel Consumption Report',
+                    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                  ),
+                ])),
+              ]),
               pw.SizedBox(height: 8),
               pw.Text(
                 'Generated: ${DateFormat('dd MMM yyyy hh:mm a').format(DateTime.now())}',
@@ -327,7 +332,7 @@ class _FuelEntryPageState extends State<FuelEntryPage> {
                   ];
                 }).toList(),
                 headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(0xFF1F3864),
+                  color: PdfColor.fromInt(0xFF000000),
                 ),
                 headerStyle: pw.TextStyle(
                   color: PdfColors.white,
@@ -370,7 +375,7 @@ class _FuelEntryPageState extends State<FuelEntryPage> {
                   ];
                 }).toList(),
                 headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(0xFF1F3864),
+                  color: PdfColor.fromInt(0xFF000000),
                 ),
                 headerStyle: pw.TextStyle(
                   color: PdfColors.white,

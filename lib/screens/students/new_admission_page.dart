@@ -1411,24 +1411,14 @@ class _StudentFormPageState extends State<StudentFormPage> {
                           labelText: 'Village',
                           hintText: 'Select village',
                         ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'Ramseen',
-                            child: Text('Ramseen'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'Jaswantpura',
-                            child: Text('Jaswantpura'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'Bhinmal',
-                            child: Text('Bhinmal'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'Jalore',
-                            child: Text('Jalore'),
-                          ),
-                        ],
+items: VillageTransportData.villages
+                          .map((v) => v['name'] as String)
+                          .toSet()
+                          .map((name) => DropdownMenuItem<String>(
+                                value: name,
+                                child: Text(name),
+                              ))
+                          .toList(),
                         onChanged: (v) => setState(() => _selectedVillage = v),
                         validator: (v) =>
                             _transportEnabled && (v == null || v.isEmpty)

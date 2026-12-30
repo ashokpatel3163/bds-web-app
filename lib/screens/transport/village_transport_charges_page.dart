@@ -23,26 +23,7 @@ class VillageTransportChargesPage extends StatefulWidget {
 
 class _VillageTransportChargesPageState
     extends State<VillageTransportChargesPage> {
-  final _villages = <Map<String, dynamic>>[
-    {
-      'name': 'Ramseen',
-      'route': 'Route 1',
-      'bus': 'BUS-01',
-      'yearly': 12000.0,
-      'status': 'Active',
-      'pickup': 'Ramseen Stop',
-      'drop': 'School Gate',
-    },
-    {
-      'name': 'Model Town',
-      'route': 'Route 2',
-      'bus': 'BUS-02',
-      'yearly': 15000.0,
-      'status': 'Active',
-      'pickup': 'Model Town Stop',
-      'drop': 'School Gate',
-    },
-  ];
+  final _villages = VillageTransportData.villages;
 
   final _searchController = TextEditingController();
   String _appliedQuery = '';
@@ -765,6 +746,7 @@ class VillageTransportData {
       'route': 'Route 1',
       'bus': 'BUS-01',
       'yearly': 12000.0,
+      'status': 'Active',
       'pickup': 'Ramseen Stop',
       'drop': 'School Gate',
     },
@@ -773,6 +755,7 @@ class VillageTransportData {
       'route': 'Route 2',
       'bus': 'BUS-02',
       'yearly': 15000.0,
+      'status': 'Active',
       'pickup': 'Model Town Stop',
       'drop': 'School Gate',
     },
