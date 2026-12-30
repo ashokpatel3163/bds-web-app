@@ -9,7 +9,7 @@ import '../../common/pdf_fonts.dart';
 import '../../common/pdf_logo.dart';
 import '../../fees/fee_repository.dart';
 
-const _schoolName = 'BLOOMING DALES SR SEC SCHOOL RAMSEEN';
+const _schoolName = 'BLOOMING DALES SR. SEC. SCHOOL RAMSEEN';
 
 String _inr(double v) => 'Rs. ${v.toStringAsFixed(2)}';
 
@@ -37,7 +37,7 @@ Future<void> showFeeReceiptDialog(BuildContext context, FeeReceipt fee) async {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(child: Text(_schoolName, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
-                  const Center(child: Text('Ramseen', style: TextStyle(fontSize: 12))),
+                  const Center(child: Text('A Co-Educational Institution', style: TextStyle(fontSize: 12))),
                   const Center(child: Text('FEE PAYMENT RECEIPT', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
                   const Divider(color: Colors.black),
                   Row(children: [
@@ -113,7 +113,7 @@ Future<void> showFeeReceiptDialog(BuildContext context, FeeReceipt fee) async {
                       pw.SizedBox(width: 12),
                       pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
                         pw.Text(_schoolName, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
-                        pw.Text('Ramseen', style: const pw.TextStyle(fontSize: 10)),
+                        pw.Text('A Co-Educational Institution', style: const pw.TextStyle(fontSize: 9)),
                         pw.Text('FEE PAYMENT RECEIPT', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
                       ])),
                     ]),

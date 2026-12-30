@@ -381,7 +381,6 @@ class _StaffFinanceTabState extends State<StaffFinanceTab> {
     try {
 final doc = pw.Document(theme: await PdfFonts.theme());
     final logo = await PdfLogo.load();
-    final schoolName = 'BLOOMING DALES SR. SEC. SCHOOL RAMSEEN';
       final staffId = widget.member.employeeId.isNotEmpty
           ? widget.member.employeeId
           : widget.member.id;
@@ -406,15 +405,15 @@ final doc = pw.Document(theme: await PdfFonts.theme());
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(
-                            schoolName,
+                            'BLOOMING DALES SR. SEC. SCHOOL RAMSEEN',
                             style: pw.TextStyle(
                               fontSize: 16,
                               fontWeight: pw.FontWeight.bold,
                             ),
                           ),
                           pw.Text(
-                            'Ramseen',
-                            style: const pw.TextStyle(fontSize: 10),
+                            'A Co-Educational Institution',
+                            style: const pw.TextStyle(fontSize: 9),
                           ),
                           pw.Text(
                             'STAFF SALARY PAYMENT STATEMENT',
