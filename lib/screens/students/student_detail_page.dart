@@ -17,14 +17,14 @@ class StudentDetailPage extends StatelessWidget {
     required this.feeRepo,
     required this.studentId,
     required this.onBack,
-    required this.onEdit,
+    this.onEdit,
   });
 
   final StudentRepository repo;
   final FeeRepository feeRepo;
   final String studentId;
   final VoidCallback onBack;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -55,14 +55,14 @@ class _StudentDetailBody extends StatefulWidget {
     required this.repo,
     required this.feeRepo,
     required this.onBack,
-    required this.onEdit,
+    this.onEdit,
   });
 
   final Student student;
   final StudentRepository repo;
   final FeeRepository feeRepo;
   final VoidCallback onBack;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   State<_StudentDetailBody> createState() => _StudentDetailBodyState();

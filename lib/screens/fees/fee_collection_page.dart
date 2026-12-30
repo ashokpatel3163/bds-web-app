@@ -16,12 +16,14 @@ class FeeCollectionPage extends StatefulWidget {
     required this.studentRepo,
     required this.classRepo,
     required this.onBack,
+    this.canWrite = true,
   });
 
   final FeeRepository feeRepo;
   final StudentRepository studentRepo;
   final SchoolClassRepository classRepo;
   final VoidCallback onBack;
+  final bool canWrite;
 
   @override
   State<FeeCollectionPage> createState() => _FeeCollectionPageState();
@@ -128,11 +130,15 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
       );
       return;
     }
-    final totalAmount = feeItems.fold<double>(0, (sum, item) => sum + item.amount);
+    final totalAmount = feeItems.fold<double>(
+      0,
+      (sum, item) => sum + item.amount,
+    );
     setState(() => _saving = true);
     try {
       final now = DateTime.now();
-      final receiptNo = 'FEE-${now.year}-${now.millisecondsSinceEpoch % 1000000}';
+      final receiptNo =
+          'FEE-${now.year}-${now.millisecondsSinceEpoch % 1000000}';
       await widget.feeRepo.addReceipt(
         FeeDraft(
           receiptNo: receiptNo,
@@ -159,9 +165,9 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
         ..clear()
         ..add(_FeeLineDraft.initial());
       setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fee receipt created.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Fee receipt created.')));
       widget.onBack();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -187,7 +193,11 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateFmt = DateFormat('dd MMM yyyy');
-    final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final money = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
 
     return StreamBuilder<List<Student>>(
       stream: widget.studentRepo.watchStudents(),
@@ -203,7 +213,10 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
         final q = _studentSearch.text.trim().toLowerCase();
         final suggestions = q.isEmpty
             ? <Student>[]
-            : students.where((s) => _studentMatchesQuery(s, q)).take(8).toList(growable: false);
+            : students
+                  .where((s) => _studentMatchesQuery(s, q))
+                  .take(8)
+                  .toList(growable: false);
 
         final selected = students.where((s) => s.id == _selectedStudentId);
         final selectedStudent = selected.isEmpty ? null : selected.first;
@@ -215,10 +228,18 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
             List<FeeReceipt> receipts = [];
             var totalPaid = 0.0;
             if (selectedStudent != null) {
-              receipts = allFees.where((r) => r.studentId == selectedStudent.id).toList();
+              receipts = allFees
+                  .where((r) => r.studentId == selectedStudent.id)
+                  .toList();
               receipts.sort((a, b) {
-                final ta = a.paidOn ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-                final tb = b.paidOn ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+                final ta =
+                    a.paidOn ??
+                    a.createdAt ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                final tb =
+                    b.paidOn ??
+                    b.createdAt ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
                 return tb.compareTo(ta);
               });
               totalPaid = receipts.fold<double>(0, (sum, r) => sum + r.amount);
@@ -273,7 +294,10 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
                               child: IconButton(
                                 tooltip: 'Back',
                                 onPressed: _saving ? null : widget.onBack,
-                                icon: Icon(Icons.arrow_back_rounded, color: cs.primary),
+                                icon: Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: cs.primary,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -324,159 +348,176 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
 
             Widget buildFeeScaffold(double annualDue) {
               final balance = math.max(0.0, annualDue - totalPaid);
-              final double pctPaid = annualDue > 0 ? math.min(1.0, totalPaid / annualDue) : 0.0;
+              final double pctPaid = annualDue > 0
+                  ? math.min(1.0, totalPaid / annualDue)
+                  : 0.0;
 
               final mainColumn = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                collectionHeader,
-                const SizedBox(height: 22),
-                if (!wide) ...[
-                  searchCard,
-                  if (selectedStudent != null) ...[
-                    const SizedBox(height: 20),
-                    _StudentHeroCard(
-                      student: selectedStudent,
-                      money: money,
-                      annualPlanAmount: annualDue,
-                    ),
-                    const SizedBox(height: 16),
-                    _FeeStatsRow(
-                      annualDue: annualDue,
-                      totalPaid: totalPaid,
-                      balance: balance,
-                      pctPaid: pctPaid,
-                      money: money,
-                    ),
-                    if (balance > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 4),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => _applyRemainingToTuition(balance),
-                            icon: const Icon(Icons.auto_fix_high_outlined, size: 18),
-                            label: Text(
-                              'Prefill Tuition Fee with remaining ${money.format(balance)}',
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  collectionHeader,
+                  const SizedBox(height: 22),
+                  if (!wide) ...[
+                    searchCard,
+                    if (selectedStudent != null) ...[
+                      const SizedBox(height: 20),
+                      _StudentHeroCard(
+                        student: selectedStudent,
+                        money: money,
+                        annualPlanAmount: annualDue,
+                      ),
+                      const SizedBox(height: 16),
+                      _FeeStatsRow(
+                        annualDue: annualDue,
+                        totalPaid: totalPaid,
+                        balance: balance,
+                        pctPaid: pctPaid,
+                        money: money,
+                      ),
+                      if (balance > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () =>
+                                  _applyRemainingToTuition(balance),
+                              icon: const Icon(
+                                Icons.auto_fix_high_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'Prefill Tuition Fee with remaining ${money.format(balance)}',
+                              ),
                             ),
                           ),
                         ),
+                      const SizedBox(height: 16),
+                      _PaymentHistoryCard(
+                        receipts: receipts,
+                        dateFmt: dateFmt,
+                        money: money,
+                        onView: (r) => showFeeReceiptDialog(context, r),
                       ),
-                    const SizedBox(height: 16),
-                    _PaymentHistoryCard(
-                      receipts: receipts,
+                      const SizedBox(height: 22),
+                    ],
+                    _NewPaymentCard(
+                      theme: theme,
                       dateFmt: dateFmt,
-                      money: money,
-                      onView: (r) => showFeeReceiptDialog(context, r),
+                      feeHeads: _feeHeads,
+                      feeLines: _feeLines,
+                      notes: _notes,
+                      paidOn: _paidOn,
+                      onPickDate: _pickPaidOn,
+                      onAddLine: _addFeeLine,
+                      onRemoveLine: _removeFeeLine,
+                      onLineChanged: () => setState(() {}),
+                      saving: _saving,
+                      canSubmit: selectedStudent != null && widget.canWrite,
+                      onSubmit: selectedStudent == null || !widget.canWrite
+                          ? null
+                          : () => _createReceipt(selectedStudent),
                     ),
-                    const SizedBox(height: 22),
                   ],
-                  _NewPaymentCard(
-                    theme: theme,
-                    dateFmt: dateFmt,
-                    feeHeads: _feeHeads,
-                    feeLines: _feeLines,
-                    notes: _notes,
-                    paidOn: _paidOn,
-                    onPickDate: _pickPaidOn,
-                    onAddLine: _addFeeLine,
-                    onRemoveLine: _removeFeeLine,
-                    onLineChanged: () => setState(() {}),
-                    saving: _saving,
-                    canSubmit: selectedStudent != null,
-                    onSubmit: selectedStudent == null ? null : () => _createReceipt(selectedStudent),
-                  ),
-                ],
-                if (wide) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: _SearchRailStrip.columnWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _SearchRailStrip(child: searchCard),
-                            const SizedBox(height: 16),
-                            if (selectedStudent != null) ...[
-                              _StudentHeroCard(
-                                student: selectedStudent,
-                                money: money,
-                                compactRail: true,
-                                annualPlanAmount: annualDue,
-                              ),
-                              const SizedBox(height: 14),
-                              _FeeStatsRow(
-                                annualDue: annualDue,
-                                totalPaid: totalPaid,
-                                balance: balance,
-                                pctPaid: pctPaid,
-                                money: money,
-                                dense: true,
-                              ),
-                              const SizedBox(height: 14),
-                              _PaymentHistoryCard(
-                                receipts: receipts,
-                                dateFmt: dateFmt,
-                                money: money,
-                                onView: (r) => showFeeReceiptDialog(context, r),
-                                compact: true,
-                              ),
-                            ] else
-                              _LedgerPlaceholder(theme: theme, compact: true),
-                          ],
+                  if (wide) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: _SearchRailStrip.columnWidth,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _SearchRailStrip(child: searchCard),
+                              const SizedBox(height: 16),
+                              if (selectedStudent != null) ...[
+                                _StudentHeroCard(
+                                  student: selectedStudent,
+                                  money: money,
+                                  compactRail: true,
+                                  annualPlanAmount: annualDue,
+                                ),
+                                const SizedBox(height: 14),
+                                _FeeStatsRow(
+                                  annualDue: annualDue,
+                                  totalPaid: totalPaid,
+                                  balance: balance,
+                                  pctPaid: pctPaid,
+                                  money: money,
+                                  dense: true,
+                                ),
+                                const SizedBox(height: 14),
+                                _PaymentHistoryCard(
+                                  receipts: receipts,
+                                  dateFmt: dateFmt,
+                                  money: money,
+                                  onView: (r) =>
+                                      showFeeReceiptDialog(context, r),
+                                  compact: true,
+                                ),
+                              ] else
+                                _LedgerPlaceholder(theme: theme, compact: true),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 22),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (selectedStudent != null && balance > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: TextButton.icon(
-                                    onPressed: () => _applyRemainingToTuition(balance),
-                                    icon: const Icon(Icons.auto_fix_high_outlined, size: 18),
-                                    label: Text(
-                                      'Prefill Tuition Fee = ${money.format(balance)} (remaining)',
+                        const SizedBox(width: 22),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (selectedStudent != null && balance > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      onPressed: () =>
+                                          _applyRemainingToTuition(balance),
+                                      icon: const Icon(
+                                        Icons.auto_fix_high_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        'Prefill Tuition Fee = ${money.format(balance)} (remaining)',
+                                      ),
                                     ),
                                   ),
                                 ),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  'New payment',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
                               ),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                'New payment',
-                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                              _NewPaymentCard(
+                                theme: theme,
+                                dateFmt: dateFmt,
+                                feeHeads: _feeHeads,
+                                feeLines: _feeLines,
+                                notes: _notes,
+                                paidOn: _paidOn,
+                                onPickDate: _pickPaidOn,
+                                onAddLine: _addFeeLine,
+                                onRemoveLine: _removeFeeLine,
+                                onLineChanged: () => setState(() {}),
+                                saving: _saving,
+                                canSubmit: selectedStudent != null,
+                                onSubmit: selectedStudent == null
+                                    ? null
+                                    : () => _createReceipt(selectedStudent),
                               ),
-                            ),
-                            _NewPaymentCard(
-                              theme: theme,
-                              dateFmt: dateFmt,
-                              feeHeads: _feeHeads,
-                              feeLines: _feeLines,
-                              notes: _notes,
-                              paidOn: _paidOn,
-                              onPickDate: _pickPaidOn,
-                              onAddLine: _addFeeLine,
-                              onRemoveLine: _removeFeeLine,
-                              onLineChanged: () => setState(() {}),
-                              saving: _saving,
-                              canSubmit: selectedStudent != null,
-                              onSubmit: selectedStudent == null ? null : () => _createReceipt(selectedStudent),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
-            );
+              );
 
               // SizedBox.expand ensures the background paints before inner scroll layout (web hit-test).
               return ColoredBox(
@@ -500,7 +541,9 @@ class _FeeCollectionPageState extends State<FeeCollectionPage> {
             }
             final sel = selectedStudent;
             return FutureBuilder<double>(
-              key: ValueKey('${sel.id}-${sel.schoolClassCode}-${sel.className}'),
+              key: ValueKey(
+                '${sel.id}-${sel.schoolClassCode}-${sel.className}',
+              ),
               future: widget.classRepo.resolveAnnualFeeFromClassMaster(
                 schoolClassCode: sel.schoolClassCode,
                 className: sel.className,
@@ -527,8 +570,10 @@ class _SearchRailStrip extends StatelessWidget {
   final Widget child;
 
   static const double _stripW = 6;
+
   /// Total width of search strip (matches [columnWidth]).
   static const double _railTotalW = 440;
+
   /// Left column width for ledger + search (same as rail total).
   static const double columnWidth = _railTotalW;
 
@@ -583,18 +628,29 @@ class _LedgerPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: EdgeInsets.only(bottom: compact ? 0 : 20),
-      padding: EdgeInsets.symmetric(vertical: compact ? 20 : 36, horizontal: compact ? 14 : 20),
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 20 : 36,
+        horizontal: compact ? 14 : 20,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
         children: [
-          Icon(Icons.touch_app_rounded, size: compact ? 32 : 40, color: Colors.grey.shade400),
+          Icon(
+            Icons.touch_app_rounded,
+            size: compact ? 32 : 40,
+            color: Colors.grey.shade400,
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -602,12 +658,17 @@ class _LedgerPlaceholder extends StatelessWidget {
               children: [
                 Text(
                   'Select a student',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Use the search panel on the left to find a student by name, admission ID, or phone. Their ledger will load here.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor, height: 1.4),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.hintColor,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -672,10 +733,19 @@ class _SearchCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(railMode ? 14 : 16, railMode ? 16 : 14, railMode ? 12 : 12, 8),
+              padding: EdgeInsets.fromLTRB(
+                railMode ? 14 : 16,
+                railMode ? 16 : 14,
+                railMode ? 12 : 12,
+                8,
+              ),
               child: Row(
                 children: [
-                  Icon(Icons.person_search_rounded, color: cs.primary, size: railMode ? 22 : 26),
+                  Icon(
+                    Icons.person_search_rounded,
+                    color: cs.primary,
+                    size: railMode ? 22 : 26,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -700,7 +770,12 @@ class _SearchCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(railMode ? 14 : 16, 0, railMode ? 14 : 16, 12),
+              padding: EdgeInsets.fromLTRB(
+                railMode ? 14 : 16,
+                0,
+                railMode ? 14 : 16,
+                12,
+              ),
               child: TextField(
                 controller: controller,
                 focusNode: focusNode,
@@ -708,8 +783,12 @@ class _SearchCard extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: 'Name, ID, phone…',
                   filled: true,
-                  fillColor: railMode ? const Color(0xFFF8FAFC) : const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  fillColor: railMode
+                      ? const Color(0xFFF8FAFC)
+                      : const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   prefixIcon: const Icon(Icons.search_rounded, size: 22),
                   isDense: railMode,
                 ),
@@ -720,9 +799,15 @@ class _SearchCard extends StatelessWidget {
                 constraints: BoxConstraints(maxHeight: railMode ? 360 : 280),
                 child: ListView.separated(
                   shrinkWrap: true,
-                  padding: EdgeInsets.fromLTRB(railMode ? 10 : 12, 0, railMode ? 10 : 12, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    railMode ? 10 : 12,
+                    0,
+                    railMode ? 10 : 12,
+                    12,
+                  ),
                   itemCount: suggestions.length,
-                  separatorBuilder: (_, __) => SizedBox(height: railMode ? 8 : 6),
+                  separatorBuilder: (_, __) =>
+                      SizedBox(height: railMode ? 8 : 6),
                   itemBuilder: (context, i) {
                     final s = suggestions[i];
                     return Material(
@@ -732,14 +817,23 @@ class _SearchCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(railMode ? 12 : 14),
                         onTap: () => onPick(s),
                         child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: railMode ? 10 : 14, vertical: railMode ? 10 : 12),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: railMode ? 10 : 14,
+                            vertical: railMode ? 10 : 12,
+                          ),
                           child: Row(
                             children: [
                               CircleAvatar(
                                 radius: railMode ? 18 : 20,
-                                backgroundColor: const Color(0xFF4D4A84).withValues(alpha: 0.15),
+                                backgroundColor: const Color(
+                                  0xFF4D4A84,
+                                ).withValues(alpha: 0.15),
                                 foregroundColor: const Color(0xFF4D4A84),
-                                child: Text(s.fullName.isNotEmpty ? s.fullName[0].toUpperCase() : '?'),
+                                child: Text(
+                                  s.fullName.isNotEmpty
+                                      ? s.fullName[0].toUpperCase()
+                                      : '?',
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -755,12 +849,19 @@ class _SearchCard extends StatelessWidget {
                                     ),
                                     Text(
                                       '${s.admissionId} · ${s.className}${s.section.isNotEmpty ? ' · Sec ${s.section}' : ''}',
-                                      style: TextStyle(color: Colors.grey.shade700, fontSize: railMode ? 11 : 12),
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontSize: railMode ? 11 : 12,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                              Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400, size: railMode ? 20 : 24),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: Colors.grey.shade400,
+                                size: railMode ? 20 : 24,
+                              ),
                             ],
                           ),
                         ),
@@ -771,22 +872,35 @@ class _SearchCard extends StatelessWidget {
               ),
             if (selectedLabel != null && suggestions.isEmpty)
               Padding(
-                padding: EdgeInsets.fromLTRB(railMode ? 14 : 16, 0, railMode ? 14 : 16, 16),
+                padding: EdgeInsets.fromLTRB(
+                  railMode ? 14 : 16,
+                  0,
+                  railMode ? 14 : 16,
+                  16,
+                ),
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF16A34A).withValues(alpha: 0.35)),
+                    border: Border.all(
+                      color: const Color(0xFF16A34A).withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 20),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF16A34A),
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           selectedLabel!,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -800,7 +914,10 @@ class _SearchCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
                 child: Text(
                   'Tip: search narrows as you type.',
-                  style: theme.textTheme.labelSmall?.copyWith(color: theme.hintColor, height: 1.3),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.hintColor,
+                    height: 1.3,
+                  ),
                 ),
               ),
           ],
@@ -820,6 +937,7 @@ class _StudentHeroCard extends StatelessWidget {
 
   final Student student;
   final NumberFormat money;
+
   /// From class master (by class name); not the stale value on [student.annualFeeDue].
   final double annualPlanAmount;
   final bool compactRail;
@@ -830,8 +948,14 @@ class _StudentHeroCard extends StatelessWidget {
     final pad = compactRail ? 14.0 : 20.0;
     final av = compactRail ? 52.0 : 64.0;
     final nameStyle = compactRail
-        ? theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)
-        : theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w900);
+        ? theme.textTheme.titleMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+          )
+        : theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+          );
 
     return Container(
       decoration: BoxDecoration(
@@ -839,10 +963,7 @@ class _StudentHeroCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF4D4A84),
-            Color(0xFF2D2A55),
-          ],
+          colors: [Color(0xFF4D4A84), Color(0xFF2D2A55)],
         ),
         boxShadow: [
           BoxShadow(
@@ -867,7 +988,9 @@ class _StudentHeroCard extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : '?',
+                student.fullName.isNotEmpty
+                    ? student.fullName[0].toUpperCase()
+                    : '?',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: compactRail ? 22 : 28,
@@ -886,25 +1009,39 @@ class _StudentHeroCard extends StatelessWidget {
                     spacing: compactRail ? 6 : 8,
                     runSpacing: compactRail ? 4 : 6,
                     children: [
-                      _ChipLight(icon: Icons.badge_outlined, label: student.admissionId, small: compactRail),
+                      _ChipLight(
+                        icon: Icons.badge_outlined,
+                        label: student.admissionId,
+                        small: compactRail,
+                      ),
                       _ChipLight(
                         icon: Icons.school_outlined,
                         label:
                             'Cls ${student.className}${student.section.isNotEmpty ? ' · Sec ${student.section}' : ''} · R${student.rollNo}',
                         small: compactRail,
                       ),
-                      _ChipLight(icon: Icons.circle_outlined, label: student.enrollmentStatus, small: compactRail),
+                      _ChipLight(
+                        icon: Icons.circle_outlined,
+                        label: student.enrollmentStatus,
+                        small: compactRail,
+                      ),
                     ],
                   ),
                   SizedBox(height: compactRail ? 8 : 10),
                   Text(
                     'Guardian: ${student.guardianName.isEmpty ? '—' : student.guardianName} · ${student.phone}',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: compactRail ? 11.5 : 13),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontSize: compactRail ? 11.5 : 13,
+                    ),
                   ),
                   if (student.email.isNotEmpty)
                     Text(
                       student.email,
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: compactRail ? 10.5 : 12),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.75),
+                        fontSize: compactRail ? 10.5 : 12,
+                      ),
                     ),
                   SizedBox(height: compactRail ? 4 : 6),
                   Text(
@@ -926,7 +1063,11 @@ class _StudentHeroCard extends StatelessWidget {
 }
 
 class _ChipLight extends StatelessWidget {
-  const _ChipLight({required this.icon, required this.label, this.small = false});
+  const _ChipLight({
+    required this.icon,
+    required this.label,
+    this.small = false,
+  });
 
   final IconData icon;
   final String label;
@@ -935,7 +1076,10 @@ class _ChipLight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 4 : 5),
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 8 : 10,
+        vertical: small ? 4 : 5,
+      ),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -947,7 +1091,11 @@ class _ChipLight extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(color: Colors.white, fontSize: small ? 10.5 : 12, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: small ? 10.5 : 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -970,6 +1118,7 @@ class _FeeStatsRow extends StatelessWidget {
   final double balance;
   final double pctPaid;
   final NumberFormat money;
+
   /// When true, always stack stat tiles (for narrow left rail).
   final bool dense;
 
@@ -995,7 +1144,9 @@ class _FeeStatsRow extends StatelessWidget {
             label: 'Balance due',
             value: money.format(balance),
             icon: Icons.hourglass_bottom_rounded,
-            color: balance > 0 ? const Color(0xFFEA580C) : const Color(0xFF16A34A),
+            color: balance > 0
+                ? const Color(0xFFEA580C)
+                : const Color(0xFF16A34A),
           ),
         ];
         if (narrow) {
@@ -1052,7 +1203,11 @@ class _StatTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
@@ -1070,9 +1225,22 @@ class _StatTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.w700)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1097,7 +1265,11 @@ class _ProgressBar extends StatelessWidget {
           children: [
             Text(
               'Progress toward annual plan',
-              style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w700, fontSize: 12),
+              style: TextStyle(
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
             ),
             Text(
               '${(pct * 100).clamp(0, 100).toStringAsFixed(0)}%',
@@ -1156,13 +1328,18 @@ class _PaymentHistoryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Payment history',
-                  style: (compact ? theme.textTheme.titleSmall : theme.textTheme.titleMedium)
-                      ?.copyWith(fontWeight: FontWeight.w900),
+                  style:
+                      (compact
+                              ? theme.textTheme.titleSmall
+                              : theme.textTheme.titleMedium)
+                          ?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const Spacer(),
                 Text(
                   '${receipts.length} receipt${receipts.length == 1 ? '' : 's'}',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.hintColor,
+                  ),
                 ),
               ],
             ),
@@ -1230,9 +1407,7 @@ class _TimelineReceiptRow extends StatelessWidget {
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
             color: Color(0xFF0D9488),
-            boxShadow: [
-              BoxShadow(color: Color(0x660D9488), blurRadius: 6),
-            ],
+            boxShadow: [BoxShadow(color: Color(0x660D9488), blurRadius: 6)],
           ),
         ),
         if (showLine)
@@ -1267,11 +1442,17 @@ class _TimelineReceiptRow extends StatelessWidget {
                     children: [
                       Text(
                         dateFmt.format(paid),
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(6),
@@ -1279,13 +1460,21 @@ class _TimelineReceiptRow extends StatelessWidget {
                         ),
                         child: Text(
                           receipt.receiptNo,
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade800, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade800,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const Spacer(),
                       Text(
                         money.format(receipt.amount),
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF16A34A)),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: Color(0xFF16A34A),
+                        ),
                       ),
                     ],
                   ),
@@ -1299,17 +1488,26 @@ class _TimelineReceiptRow extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         receipt.notes,
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
                       onPressed: onView,
-                      icon: Icon(Icons.visibility_outlined, size: compact ? 16 : 18),
+                      icon: Icon(
+                        Icons.visibility_outlined,
+                        size: compact ? 16 : 18,
+                      ),
                       style: compact
                           ? TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             )
@@ -1366,7 +1564,11 @@ class _NewPaymentCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 20, offset: const Offset(0, 6)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
       child: Padding(
@@ -1380,7 +1582,9 @@ class _NewPaymentCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'This payment',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ],
             ),
@@ -1389,7 +1593,9 @@ class _NewPaymentCard extends StatelessWidget {
               canSubmit
                   ? 'Enter particulars and amounts for the receipt you are recording now.'
                   : 'Search and select a student above to enable fee lines.',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.hintColor,
+              ),
             ),
             const SizedBox(height: 16),
             InkWell(
@@ -1418,7 +1624,9 @@ class _NewPaymentCard extends StatelessWidget {
                               flex: 4,
                               child: DropdownButtonFormField<String>(
                                 initialValue: line.feeHead,
-                                decoration: const InputDecoration(labelText: 'Particular'),
+                                decoration: const InputDecoration(
+                                  labelText: 'Particular',
+                                ),
                                 items: feeHeads
                                     .map(
                                       (h) => DropdownMenuItem<String>(
@@ -1441,7 +1649,10 @@ class _NewPaymentCard extends StatelessWidget {
                               child: TextField(
                                 controller: line.amountController,
                                 onChanged: (_) => onLineChanged(),
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 decoration: const InputDecoration(
                                   labelText: 'Amount',
                                   prefixText: '₹ ',
@@ -1451,7 +1662,9 @@ class _NewPaymentCard extends StatelessWidget {
                             const SizedBox(width: 8),
                             IconButton(
                               tooltip: 'Remove',
-                              onPressed: feeLines.length == 1 ? null : () => onRemoveLine(index),
+                              onPressed: feeLines.length == 1
+                                  ? null
+                                  : () => onRemoveLine(index),
                               icon: const Icon(Icons.remove_circle_outline),
                             ),
                           ],
@@ -1486,15 +1699,23 @@ class _NewPaymentCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF16A34A),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
                 onPressed: saving || !canSubmit ? null : onSubmit,
                 icon: saving
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Icon(Icons.receipt_long_rounded),
                 label: Text(saving ? 'Saving…' : 'Create receipt'),
@@ -1508,10 +1729,7 @@ class _NewPaymentCard extends StatelessWidget {
 }
 
 class _FeeLineDraft {
-  _FeeLineDraft({
-    required this.feeHead,
-    required this.amountController,
-  });
+  _FeeLineDraft({required this.feeHead, required this.amountController});
 
   factory _FeeLineDraft.initial() {
     return _FeeLineDraft(

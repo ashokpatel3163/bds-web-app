@@ -13,13 +13,13 @@ class StaffDetailPage extends StatelessWidget {
     required this.repo,
     required this.staffId,
     required this.onBack,
-    required this.onEdit,
+    this.onEdit,
   });
 
   final StaffRepository repo;
   final String staffId;
   final VoidCallback onBack;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +27,17 @@ class StaffDetailPage extends StatelessWidget {
       stream: repo.watchStaffMember(staffId),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData)
+          return const Center(child: CircularProgressIndicator());
         final m = snap.data;
-        if (m == null) return const Center(child: Text('Staff member not found.'));
-        return _StaffDetailBody(member: m, repo: repo, onBack: onBack, onEdit: onEdit);
+        if (m == null)
+          return const Center(child: Text('Staff member not found.'));
+        return _StaffDetailBody(
+          member: m,
+          repo: repo,
+          onBack: onBack,
+          onEdit: onEdit,
+        );
       },
     );
   }
@@ -41,13 +48,13 @@ class _StaffDetailBody extends StatefulWidget {
     required this.member,
     required this.repo,
     required this.onBack,
-    required this.onEdit,
+    this.onEdit,
   });
 
   final StaffMember member;
   final StaffRepository repo;
   final VoidCallback onBack;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   State<_StaffDetailBody> createState() => _StaffDetailBodyState();
@@ -63,7 +70,9 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
     final dateFmt = DateFormat('dd MMM yyyy');
     final joined = m.joinedOn != null ? dateFmt.format(m.joinedOn!) : '—';
     final statusBadge = m.isActive ? 'ACTIVE' : 'INACTIVE';
-    final statusColor = m.isActive ? const Color(0xFF16A34A) : Colors.grey.shade600;
+    final statusColor = m.isActive
+        ? const Color(0xFF16A34A)
+        : Colors.grey.shade600;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -79,7 +88,9 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
           statusBadge: statusBadge,
           statusColor: statusColor,
           onEdit: widget.onEdit,
-          deactivateLabel: m.isActive ? 'Deactivate account' : 'Activate account',
+          deactivateLabel: m.isActive
+              ? 'Deactivate account'
+              : 'Activate account',
           onDeactivate: () async {
             await _confirmToggleActive(context, m);
           },
@@ -108,8 +119,14 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
               : 'They will be marked inactive. You can activate again later.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
         ],
       ),
     );
@@ -117,7 +134,9 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
     await widget.repo.setStaffActive(m.id, activate);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(activate ? 'Staff activated.' : 'Staff deactivated.')),
+        SnackBar(
+          content: Text(activate ? 'Staff activated.' : 'Staff deactivated.'),
+        ),
       );
     }
   }
@@ -139,13 +158,31 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
               rows: [
                 (label: 'Work email', value: m.email),
                 (label: 'Phone', value: m.phone),
-                if (m.guardianName.isNotEmpty || m.guardianPhone.isNotEmpty) ...[
-                  (label: 'Guardian name', value: m.guardianName.isNotEmpty ? m.guardianName : '—'),
-                  (label: 'Guardian mobile', value: m.guardianPhone.isNotEmpty ? m.guardianPhone : '—'),
+                if (m.guardianName.isNotEmpty ||
+                    m.guardianPhone.isNotEmpty) ...[
+                  (
+                    label: 'Guardian name',
+                    value: m.guardianName.isNotEmpty ? m.guardianName : '—',
+                  ),
+                  (
+                    label: 'Guardian mobile',
+                    value: m.guardianPhone.isNotEmpty ? m.guardianPhone : '—',
+                  ),
                 ],
-                if (m.emergencyContactName.isNotEmpty || m.emergencyContactPhone.isNotEmpty) ...[
-                  (label: 'Emergency name', value: m.emergencyContactName.isNotEmpty ? m.emergencyContactName : '—'),
-                  (label: 'Emergency mobile', value: m.emergencyContactPhone.isNotEmpty ? m.emergencyContactPhone : '—'),
+                if (m.emergencyContactName.isNotEmpty ||
+                    m.emergencyContactPhone.isNotEmpty) ...[
+                  (
+                    label: 'Emergency name',
+                    value: m.emergencyContactName.isNotEmpty
+                        ? m.emergencyContactName
+                        : '—',
+                  ),
+                  (
+                    label: 'Emergency mobile',
+                    value: m.emergencyContactPhone.isNotEmpty
+                        ? m.emergencyContactPhone
+                        : '—',
+                  ),
                 ] else if (m.emergencyContact.isNotEmpty)
                   (label: 'Emergency', value: m.emergencyContact),
               ],
@@ -158,7 +195,8 @@ class _StaffDetailBodyState extends State<_StaffDetailBody> {
                 (label: 'Designation', value: m.designation),
                 (label: 'Role', value: m.role.label),
                 (label: 'Shift', value: m.shiftTiming),
-                if (m.monthlySalary.isNotEmpty) (label: 'Monthly salary', value: m.monthlySalary),
+                if (m.monthlySalary.isNotEmpty)
+                  (label: 'Monthly salary', value: m.monthlySalary),
                 (label: 'Joined on', value: joined),
                 (label: 'Qualification', value: m.qualification),
               ],

@@ -167,12 +167,13 @@ class AppSidebar extends StatelessWidget {
                   selected: selected == ShellSection.students,
                   onTap: () => onSelect(ShellSection.students),
                 ),
-                _NavItem(
-                  icon: Icons.groups_2_outlined,
-                  label: 'Faculty & staff',
-                  selected: selected == ShellSection.staff,
-                  onTap: () => onSelect(ShellSection.staff),
-                ),
+                if (user?.isSuperAdmin == true || user?.staffModuleAccess == true)
+                  _NavItem(
+                    icon: Icons.groups_2_outlined,
+                    label: 'Faculty & staff',
+                    selected: selected == ShellSection.staff,
+                    onTap: () => onSelect(ShellSection.staff),
+                  ),
                 _NavItem(
                   icon: Icons.receipt_long_outlined,
                   label: 'Fees',

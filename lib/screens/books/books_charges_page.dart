@@ -7,7 +7,14 @@ import '../common/school_roster_listing.dart';
 /// Class-wise book charge management. Admin sets and maintains book charges
 /// per class. Data persists via shared_preferences.
 class BooksChargesPage extends StatefulWidget {
-  const BooksChargesPage({super.key});
+  const BooksChargesPage({
+    super.key,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
+
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<BooksChargesPage> createState() => _BooksChargesPageState();
@@ -350,7 +357,7 @@ class _BooksChargesPageState extends State<BooksChargesPage> {
             ),
           ),
           FilledButton.icon(
-            onPressed: () => _openEditor(),
+            onPressed: widget.canWrite ? () => _openEditor() : null,
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Book Charge'),
             style: FilledButton.styleFrom(
@@ -670,7 +677,9 @@ class _BooksChargesPageState extends State<BooksChargesPage> {
                           children: [
                             Expanded(
                               child: FilledButton(
-                                onPressed: () => _openEditor(existing: c),
+                                onPressed: widget.canWrite
+                                    ? () => _openEditor(existing: c)
+                                    : null,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF16A34A),
                                   foregroundColor: Colors.white,
@@ -696,7 +705,7 @@ class _BooksChargesPageState extends State<BooksChargesPage> {
                             const SizedBox(width: 6),
                             IconButton(
                               tooltip: 'Delete',
-                              onPressed: () => _delete(c),
+                              onPressed: widget.canDelete ? () => _delete(c) : null,
                               icon: Icon(
                                 Icons.delete_outline,
                                 color: Colors.red.shade400,

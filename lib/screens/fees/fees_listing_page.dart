@@ -20,9 +20,16 @@ import 'fee_receipt_dialog.dart';
 
 /// Fee receipts listing — toolbar + table + pagination (aligned with students / staff).
 class FeesListingPage extends StatefulWidget {
-  const FeesListingPage({super.key, required this.repo});
+  const FeesListingPage({
+    super.key,
+    required this.repo,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
 
   final FeeRepository repo;
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<FeesListingPage> createState() => _FeesListingPageState();

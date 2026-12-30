@@ -13,7 +13,14 @@ import '../common/school_roster_listing.dart';
 import '../students/widgets/filter_dropdown.dart';
 
 class BusManagementPage extends StatefulWidget {
-  const BusManagementPage({super.key});
+  const BusManagementPage({
+    super.key,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
+
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<BusManagementPage> createState() => _BusManagementPageState();
@@ -82,10 +89,20 @@ class _BusManagementPageState extends State<BusManagementPage>
               _BusListTab(
                 repo: repo,
                 onView: (id) => setState(() => _selectedBusId = id),
+                canWrite: widget.canWrite,
+                canDelete: widget.canDelete,
               ),
               _DriverAssignmentTab(repo: repo),
-              _FuelTab(repo: repo),
-              _MaintenanceTab(repo: repo),
+              _FuelTab(
+                repo: repo,
+                canWrite: widget.canWrite,
+                canDelete: widget.canDelete,
+              ),
+              _MaintenanceTab(
+                repo: repo,
+                canWrite: widget.canWrite,
+                canDelete: widget.canDelete,
+              ),
             ],
           ),
         ),
@@ -328,9 +345,16 @@ class _DashboardTab extends StatelessWidget {
 // BUS LIST TAB
 // ============================================================
 class _BusListTab extends StatefulWidget {
-  const _BusListTab({required this.repo, required this.onView});
+  const _BusListTab({
+    required this.repo,
+    required this.onView,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
   final BusFleetRepository repo;
   final ValueChanged<String> onView;
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<_BusListTab> createState() => _BusListTabState();
@@ -761,7 +785,7 @@ class _BusListTabState extends State<_BusListTab> {
                     vertical: 12,
                   ),
                 ),
-                onPressed: _addBus,
+                onPressed: widget.canWrite ? _addBus : null,
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: const Text('Add Bus'),
               );
@@ -1006,8 +1030,12 @@ class _BusListTabState extends State<_BusListTab> {
                                                   ),
                                                   IconButton(
                                                     tooltip: 'Edit',
-                                                    onPressed: () =>
-                                                        _editBus(context, b),
+                                                    onPressed: widget.canWrite
+                                                        ? () => _editBus(
+                                                            context,
+                                                            b,
+                                                          )
+                                                        : null,
                                                     icon: Icon(
                                                       Icons.edit_outlined,
                                                       color: const Color(
@@ -1017,11 +1045,12 @@ class _BusListTabState extends State<_BusListTab> {
                                                   ),
                                                   IconButton(
                                                     tooltip: 'Delete',
-                                                    onPressed: () =>
-                                                        _confirmDelete(
-                                                          context,
-                                                          b,
-                                                        ),
+                                                    onPressed: widget.canDelete
+                                                        ? () => _confirmDelete(
+                                                            context,
+                                                            b,
+                                                          )
+                                                        : null,
                                                     icon: Icon(
                                                       Icons.delete_outline,
                                                       color:
@@ -1289,8 +1318,14 @@ class _DriverAssignmentTabState extends State<_DriverAssignmentTab> {
 // FUEL TAB
 // ============================================================
 class _FuelTab extends StatefulWidget {
-  const _FuelTab({required this.repo});
+  const _FuelTab({
+    required this.repo,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
   final BusFleetRepository repo;
+  final bool canWrite;
+  final bool canDelete;
   @override
   State<_FuelTab> createState() => _FuelTabState();
 }
@@ -1414,8 +1449,9 @@ class _FuelTabState extends State<_FuelTab> {
     _selectedBusNumber = bus?.number;
     _busNumberCtrl.text = bus?.number ?? '';
     _driverCtrl.text = widget.repo.driverNameForBus(bus?.id ?? '');
-    _fuelDateCtrl.text = DateFormat('dd MMM yyyy')
-        .format(f.date ?? DateTime.now());
+    _fuelDateCtrl.text = DateFormat(
+      'dd MMM yyyy',
+    ).format(f.date ?? DateTime.now());
     _stationCtrl.text = f.station;
     _qtyCtrl.text = f.quantity.toStringAsFixed(1);
     _rateCtrl.text = f.rate.toStringAsFixed(2);
@@ -1722,7 +1758,7 @@ class _FuelTabState extends State<_FuelTab> {
               ),
               const SizedBox(width: 10),
               FilledButton.icon(
-                onPressed: _save,
+                onPressed: widget.canWrite ? _save : null,
                 icon: _editing == null
                     ? const Icon(Icons.add)
                     : const Icon(Icons.save),
@@ -1754,10 +1790,12 @@ class _FuelTabState extends State<_FuelTab> {
                             labelText: 'Select Bus',
                           ),
                           items: widget.repo.buses
-                              .map((b) => DropdownMenuItem(
-                                    value: b.number,
-                                    child: Text(b.number),
-                                  ))
+                              .map(
+                                (b) => DropdownMenuItem(
+                                  value: b.number,
+                                  child: Text(b.number),
+                                ),
+                              )
                               .toList(),
                           onChanged: (v) {
                             setState(() {
@@ -1767,8 +1805,9 @@ class _FuelTabState extends State<_FuelTab> {
                                 (b) => b.number == v,
                                 orElse: () => widget.repo.buses.first,
                               );
-                              _driverCtrl.text =
-                                  widget.repo.driverNameForBus(bus.id);
+                              _driverCtrl.text = widget.repo.driverNameForBus(
+                                bus.id,
+                              );
                             });
                           },
                         ),
@@ -1821,12 +1860,10 @@ class _FuelTabState extends State<_FuelTab> {
                               value: 'Petrol',
                               child: Text('Petrol'),
                             ),
-                            DropdownMenuItem(
-                              value: 'CNG',
-                              child: Text('CNG'),
-                            ),
+                            DropdownMenuItem(value: 'CNG', child: Text('CNG')),
                           ],
-                          onChanged: (v) => setState(() => _fuelType = v ?? 'Diesel'),
+                          onChanged: (v) =>
+                              setState(() => _fuelType = v ?? 'Diesel'),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1841,8 +1878,9 @@ class _FuelTabState extends State<_FuelTab> {
                             );
                             if (picked != null) {
                               setState(() {
-                                _fuelDateCtrl.text =
-                                    DateFormat('dd MMM yyyy').format(picked);
+                                _fuelDateCtrl.text = DateFormat(
+                                  'dd MMM yyyy',
+                                ).format(picked);
                               });
                             }
                           },
@@ -1906,7 +1944,10 @@ class _FuelTabState extends State<_FuelTab> {
                             labelText: 'Payment Mode',
                           ),
                           items: const [
-                            DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                            DropdownMenuItem(
+                              value: 'Cash',
+                              child: Text('Cash'),
+                            ),
                             DropdownMenuItem(value: 'UPI', child: Text('UPI')),
                             DropdownMenuItem(
                               value: 'Bank Transfer',
@@ -1924,7 +1965,8 @@ class _FuelTabState extends State<_FuelTab> {
                       Expanded(
                         child: TextField(
                           controller: TextEditingController(
-                            text: '₹${((double.tryParse(_qtyCtrl.text) ?? 0) * (double.tryParse(_rateCtrl.text) ?? 0)).toStringAsFixed(0)}',
+                            text:
+                                '₹${((double.tryParse(_qtyCtrl.text) ?? 0) * (double.tryParse(_rateCtrl.text) ?? 0)).toStringAsFixed(0)}',
                           ),
                           decoration: const InputDecoration(
                             labelText: 'Total Amount (auto)',
@@ -2072,7 +2114,9 @@ class _FuelTabState extends State<_FuelTab> {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.edit, size: 18),
-                                    onPressed: () => _edit(e),
+                                    onPressed: widget.canWrite
+                                        ? () => _edit(e)
+                                        : null,
                                     tooltip: 'Edit',
                                   ),
                                   IconButton(
@@ -2081,7 +2125,9 @@ class _FuelTabState extends State<_FuelTab> {
                                       size: 18,
                                       color: Colors.red,
                                     ),
-                                    onPressed: () => _delete(e),
+                                    onPressed: widget.canDelete
+                                        ? () => _delete(e)
+                                        : null,
                                     tooltip: 'Delete',
                                   ),
                                 ],
@@ -2103,8 +2149,14 @@ class _FuelTabState extends State<_FuelTab> {
 // MAINTENANCE TAB
 // ============================================================
 class _MaintenanceTab extends StatefulWidget {
-  const _MaintenanceTab({required this.repo});
+  const _MaintenanceTab({
+    required this.repo,
+    this.canWrite = true,
+    this.canDelete = true,
+  });
   final BusFleetRepository repo;
+  final bool canWrite;
+  final bool canDelete;
   @override
   State<_MaintenanceTab> createState() => _MaintenanceTabState();
 }
@@ -2256,7 +2308,7 @@ class _MaintenanceTabState extends State<_MaintenanceTab> {
               const SizedBox(width: 8),
               Flexible(
                 child: FilledButton(
-                  onPressed: _add,
+                  onPressed: widget.canWrite ? _add : null,
                   child: const Text('Add Record'),
                 ),
               ),
@@ -2316,7 +2368,9 @@ class _MaintenanceTabState extends State<_MaintenanceTab> {
                                 size: 18,
                                 color: Colors.red,
                               ),
-                              onPressed: () => repo.deleteMaintenance(m.id),
+                              onPressed: widget.canDelete
+                                  ? () => repo.deleteMaintenance(m.id)
+                                  : null,
                               tooltip: 'Delete',
                             ),
                           ],

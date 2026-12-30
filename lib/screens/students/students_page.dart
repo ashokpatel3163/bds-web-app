@@ -24,12 +24,16 @@ class StudentsPage extends StatefulWidget {
     required this.onEditStudent,
     required this.onToggleActive,
     required this.repo,
+    this.canWrite = true,
+    this.canDelete = true,
   });
 
   final ValueChanged<Student> onViewStudent;
   final ValueChanged<Student> onEditStudent;
   final ValueChanged<Student> onToggleActive;
   final StudentRepository repo;
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<StudentsPage> createState() => _StudentsPageState();

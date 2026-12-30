@@ -98,9 +98,13 @@ class _DashboardShellState extends State<DashboardShell> {
           _feesRoute = FeesRoute.newCollection;
         }),
         onOpenClasses: () => setState(() => _section = ShellSection.classes),
-
         onOpenTransport: () =>
             setState(() => _section = ShellSection.transports),
+        canWriteStudents: widget.user.canWrite('students'),
+        canWriteStaff: widget.user.canWrite('staff'),
+        canWriteFees: widget.user.canWrite('fees'),
+        canWriteClasses: widget.user.canWrite('classes'),
+        newAdmissionAccess: widget.user.newAdmissionAccess,
       ),
       ShellSection.students => switch (_studentsRoute) {
         StudentsRoute.list => StudentsPage(
@@ -116,6 +120,8 @@ class _DashboardShellState extends State<DashboardShell> {
             await _studentRepo.setStudentActive(s.id, !s.isActive);
           },
           repo: _studentRepo,
+          canWrite: widget.user.canWrite('students'),
+          canDelete: widget.user.canDelete('students'),
         ),
         StudentsRoute.newAdmission => NewAdmissionPage(
           repo: _studentRepo,
@@ -129,7 +135,9 @@ class _DashboardShellState extends State<DashboardShell> {
           feeRepo: _feeRepo,
           studentId: _selectedStudentId!,
           onBack: () => setState(() => _studentsRoute = StudentsRoute.list),
-          onEdit: () => setState(() => _studentsRoute = StudentsRoute.edit),
+          onEdit: widget.user.studentEditProfile
+              ? () => setState(() => _studentsRoute = StudentsRoute.edit)
+              : null,
         ),
         StudentsRoute.edit => StudentEditPage(
           repo: _studentRepo,
@@ -146,12 +154,16 @@ class _DashboardShellState extends State<DashboardShell> {
             _selectedStaffId = m.id;
             _staffRoute = StaffRoute.view;
           }),
+          canWrite: widget.user.canWrite('staff'),
+          canDelete: widget.user.canDelete('staff'),
         ),
         StaffRoute.view => StaffDetailPage(
           repo: _staffRepo,
           staffId: _selectedStaffId!,
           onBack: () => setState(() => _staffRoute = StaffRoute.list),
-          onEdit: () => setState(() => _staffRoute = StaffRoute.edit),
+          onEdit: widget.user.teacherEditProfile
+              ? () => setState(() => _staffRoute = StaffRoute.edit)
+              : null,
         ),
         StaffRoute.edit => StaffEditPage(
           repo: _staffRepo,
@@ -165,19 +177,39 @@ class _DashboardShellState extends State<DashboardShell> {
         ),
       },
       ShellSection.fees => switch (_feesRoute) {
-        FeesRoute.list => FeesListingPage(repo: _feeRepo),
+        FeesRoute.list => FeesListingPage(
+          repo: _feeRepo,
+          canWrite: widget.user.canWrite('fees'),
+          canDelete: widget.user.canDelete('fees'),
+        ),
         FeesRoute.newCollection => FeeCollectionPage(
           feeRepo: _feeRepo,
           studentRepo: _studentRepo,
           classRepo: _classRepo,
           onBack: () => setState(() => _feesRoute = FeesRoute.list),
+          canWrite: widget.user.canWrite('fees'),
         ),
       },
-      ShellSection.classes => ClassesSetupPage(repo: _classRepo),
+      ShellSection.classes => ClassesSetupPage(
+        repo: _classRepo,
+        canWrite: widget.user.canWrite('classes'),
+        canDelete: widget.user.canDelete('classes'),
+        addClassAccess: widget.user.addClassAccess,
+      ),
 
-      ShellSection.transports => const VillageTransportChargesPage(),
-      ShellSection.busManagement => const BusManagementPage(),
-      ShellSection.books => const BooksChargesPage(),
+      ShellSection.transports => VillageTransportChargesPage(
+        canWrite: widget.user.canWrite('transport'),
+        canDelete: widget.user.canDelete('transport'),
+        transportDeactivateMode: widget.user.transportDeactivateMode,
+      ),
+      ShellSection.busManagement => BusManagementPage(
+        canWrite: widget.user.canWrite('bus'),
+        canDelete: widget.user.canDelete('bus'),
+      ),
+      ShellSection.books => BooksChargesPage(
+        canWrite: widget.user.canWrite('books'),
+        canDelete: widget.user.canDelete('books'),
+      ),
       ShellSection.createAdmin => const CreateAdminPage(),
       ShellSection.permissions => const PermissionsManagementPage(),
     };
@@ -254,23 +286,27 @@ class _DashboardShellState extends State<DashboardShell> {
         subtitle:
             'Search and filter the school register — add a fresh admission when you enrol someone new.',
         right: [
-          FilledButton.icon(
-            onPressed: () =>
-                setState(() => _studentsRoute = StudentsRoute.newAdmission),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+          if (widget.user.newAdmissionAccess)
+            FilledButton.icon(
+              onPressed: () =>
+                  setState(() => _studentsRoute = StudentsRoute.newAdmission),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+              label: const Text(
+                'New admission',
+                style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
-            label: const Text(
-              'New admission',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
         ],
       ),
       StudentsRoute.newAdmission => const TopBar(
@@ -429,6 +465,11 @@ class _DashboardHome extends StatelessWidget {
     required this.onNewCollection,
     required this.onOpenClasses,
     required this.onOpenTransport,
+    this.canWriteStudents = true,
+    this.canWriteStaff = true,
+    this.canWriteFees = true,
+    this.canWriteClasses = true,
+    this.newAdmissionAccess = true,
   });
 
   final StudentRepository studentRepo;
@@ -446,6 +487,11 @@ class _DashboardHome extends StatelessWidget {
   final VoidCallback onNewCollection;
   final VoidCallback onOpenClasses;
   final VoidCallback onOpenTransport;
+  final bool canWriteStudents;
+  final bool canWriteStaff;
+  final bool canWriteFees;
+  final bool canWriteClasses;
+  final bool newAdmissionAccess;
 
   static final _money = NumberFormat.currency(
     locale: 'en_IN',
@@ -563,7 +609,8 @@ class _DashboardHome extends StatelessWidget {
                                               value: _money.format(
                                                 totalCollected,
                                               ),
-                                              caption: '${fees.length} receipts',
+                                              caption:
+                                                  '${fees.length} receipts',
                                               accent: const Color(0xFF0D9488),
                                               onTap: onOpenFees,
                                             ),
@@ -623,7 +670,9 @@ class _DashboardHome extends StatelessWidget {
                                             icon: Icons
                                                 .account_balance_wallet_outlined,
                                             title: 'Fees collected',
-                                            value: _money.format(totalCollected),
+                                            value: _money.format(
+                                              totalCollected,
+                                            ),
                                             caption: '${fees.length} receipts',
                                             accent: const Color(0xFF0D9488),
                                             onTap: onOpenFees,
@@ -634,7 +683,9 @@ class _DashboardHome extends StatelessWidget {
                                           _CompactStatTile(
                                             icon: Icons.payments_outlined,
                                             title: 'Fees due',
-                                            value: _money.format(totalFeesDemand),
+                                            value: _money.format(
+                                              totalFeesDemand,
+                                            ),
                                             caption: 'Fee demand',
                                             accent: const Color(0xFFD97706),
                                             onTap: onOpenFees,
@@ -656,40 +707,46 @@ class _DashboardHome extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  _DashboardShortcut(
-                                    icon: Icons.person_add_alt_1_outlined,
-                                    title: 'New admission',
-                                    subtitle:
-                                        'Register a student for the current session',
-                                    accent: const Color(0xFF16A34A),
-                                    onTap: onNewAdmission,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _DashboardShortcut(
-                                    icon: Icons.receipt_long_outlined,
-                                    title: 'Record fee collection',
-                                    subtitle:
-                                        'Create a receipt against fee heads',
-                                    accent: const Color(0xFFEA580C),
-                                    onTap: onNewCollection,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _DashboardShortcut(
-                                    icon: Icons.group_add_outlined,
-                                    title: 'Add staff member',
-                                    subtitle: 'Teachers and support on payroll',
-                                    accent: const Color(0xFF7C3AED),
-                                    onTap: onAddStaff,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _DashboardShortcut(
-                                    icon: Icons.menu_book_outlined,
-                                    title: 'Classes & annual fees',
-                                    subtitle:
-                                        'Edit the class master used in admissions',
-                                    accent: const Color(0xFF0369A1),
-                                    onTap: onOpenClasses,
-                                  ),
+                                  if (canWriteStudents && newAdmissionAccess)
+                                    _DashboardShortcut(
+                                      icon: Icons.person_add_alt_1_outlined,
+                                      title: 'New admission',
+                                      subtitle:
+                                          'Register a student for the current session',
+                                      accent: const Color(0xFF16A34A),
+                                      onTap: onNewAdmission,
+                                    ),
+                                  if (canWriteStudents && newAdmissionAccess)
+                                    const SizedBox(height: 8),
+                                  if (canWriteFees)
+                                    _DashboardShortcut(
+                                      icon: Icons.receipt_long_outlined,
+                                      title: 'Record fee collection',
+                                      subtitle:
+                                          'Create a receipt against fee heads',
+                                      accent: const Color(0xFFEA580C),
+                                      onTap: onNewCollection,
+                                    ),
+                                  if (canWriteFees) const SizedBox(height: 8),
+                                  if (canWriteStaff)
+                                    _DashboardShortcut(
+                                      icon: Icons.group_add_outlined,
+                                      title: 'Add staff member',
+                                      subtitle:
+                                          'Teachers and support on payroll',
+                                      accent: const Color(0xFF7C3AED),
+                                      onTap: onAddStaff,
+                                    ),
+                                  if (canWriteStaff) const SizedBox(height: 8),
+                                  if (canWriteClasses)
+                                    _DashboardShortcut(
+                                      icon: Icons.menu_book_outlined,
+                                      title: 'Classes & annual fees',
+                                      subtitle:
+                                          'Edit the class master used in admissions',
+                                      accent: const Color(0xFF0369A1),
+                                      onTap: onOpenClasses,
+                                    ),
                                 ],
                               );
                             },

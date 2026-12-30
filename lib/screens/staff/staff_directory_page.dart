@@ -22,10 +22,14 @@ class StaffDirectoryPage extends StatefulWidget {
     super.key,
     required this.repo,
     required this.onViewStaff,
+    this.canWrite = true,
+    this.canDelete = true,
   });
 
   final StaffRepository repo;
   final ValueChanged<StaffMember> onViewStaff;
+  final bool canWrite;
+  final bool canDelete;
 
   @override
   State<StaffDirectoryPage> createState() => _StaffDirectoryPageState();

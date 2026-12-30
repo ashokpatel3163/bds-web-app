@@ -49,6 +49,13 @@ class UserCredentialsRepository {
         'email': _superAdminEmail,
         'passwordHash': _superAdminPasswordHash,
         'role': 'superadmin',
+        'loginAccess': true,
+        'staffModuleAccess': true,
+        'addClassAccess': true,
+        'newAdmissionAccess': true,
+        'teacherEditProfile': true,
+        'studentEditProfile': true,
+        'transportDeactivateMode': true,
         'editEnabled': true,
         'deleteEnabled': true,
         'showCollectedFees': true,
@@ -61,6 +68,13 @@ class UserCredentialsRepository {
         'email': _adminEmail,
         'passwordHash': _adminPasswordHash,
         'role': 'admin',
+        'loginAccess': true,
+        'staffModuleAccess': true,
+        'addClassAccess': true,
+        'newAdmissionAccess': true,
+        'teacherEditProfile': true,
+        'studentEditProfile': true,
+        'transportDeactivateMode': true,
         'editEnabled': true,
         'deleteEnabled': true,
         'showCollectedFees': true,
@@ -86,6 +100,15 @@ class UserCredentialsRepository {
     if (storedHash == null) return null;
     if (computed.toLowerCase() != storedHash.toLowerCase()) return null;
     final role = record['role'] as String? ?? 'admin';
+    final loginAccess = record['loginAccess'] as bool? ?? true;
+    final staffModuleAccess = record['staffModuleAccess'] as bool? ?? true;
+    final addClassAccess = record['addClassAccess'] as bool? ?? true;
+    final newAdmissionAccess = record['newAdmissionAccess'] as bool? ?? true;
+    final teacherEditProfile = record['teacherEditProfile'] as bool? ?? true;
+    final studentEditProfile = record['studentEditProfile'] as bool? ?? true;
+    final transportDeactivateMode =
+        record['transportDeactivateMode'] as bool? ?? true;
+    if (!loginAccess && role != 'superadmin') return null;
     final editEnabled = record['editEnabled'] as bool? ?? true;
     final deleteEnabled = record['deleteEnabled'] as bool? ?? true;
     final showCollectedFees = record['showCollectedFees'] as bool? ?? true;
@@ -93,6 +116,13 @@ class UserCredentialsRepository {
     return AppUser(
       email: emailLower,
       role: role,
+      loginAccess: loginAccess,
+      staffModuleAccess: staffModuleAccess,
+      addClassAccess: addClassAccess,
+      newAdmissionAccess: newAdmissionAccess,
+      teacherEditProfile: teacherEditProfile,
+      studentEditProfile: studentEditProfile,
+      transportDeactivateMode: transportDeactivateMode,
       editEnabled: editEnabled,
       deleteEnabled: deleteEnabled,
       showCollectedFees: showCollectedFees,
@@ -109,15 +139,26 @@ class UserCredentialsRepository {
     final admins = await _loadAdminsRaw();
     return admins.entries
         .where((e) => (e.value['role'] as String?) == 'admin')
-        .map((e) => AdminRecord(
-              email: e.key,
-              passwordHash: e.value['passwordHash'] as String? ?? '',
-              role: e.value['role'] as String? ?? 'admin',
-              editEnabled: e.value['editEnabled'] as bool? ?? true,
-              deleteEnabled: e.value['deleteEnabled'] as bool? ?? true,
-              showCollectedFees: e.value['showCollectedFees'] as bool? ?? true,
-              showDueAmount: e.value['showDueAmount'] as bool? ?? true,
-            ))
+        .map(
+          (e) => AdminRecord(
+            email: e.key,
+            passwordHash: e.value['passwordHash'] as String? ?? '',
+            role: e.value['role'] as String? ?? 'admin',
+            fullName: e.value['fullName'] as String? ?? '',
+            loginAccess: e.value['loginAccess'] as bool? ?? true,
+            staffModuleAccess: e.value['staffModuleAccess'] as bool? ?? true,
+            addClassAccess: e.value['addClassAccess'] as bool? ?? true,
+            newAdmissionAccess: e.value['newAdmissionAccess'] as bool? ?? true,
+            teacherEditProfile: e.value['teacherEditProfile'] as bool? ?? true,
+            studentEditProfile: e.value['studentEditProfile'] as bool? ?? true,
+            transportDeactivateMode:
+                e.value['transportDeactivateMode'] as bool? ?? true,
+            editEnabled: e.value['editEnabled'] as bool? ?? true,
+            deleteEnabled: e.value['deleteEnabled'] as bool? ?? true,
+            showCollectedFees: e.value['showCollectedFees'] as bool? ?? true,
+            showDueAmount: e.value['showDueAmount'] as bool? ?? true,
+          ),
+        )
         .toList()
       ..sort((a, b) => a.email.compareTo(b.email));
   }
@@ -125,6 +166,7 @@ class UserCredentialsRepository {
   Future<bool> createAdmin({
     required String email,
     required String password,
+    String fullName = '',
   }) async {
     await _ensureDefaults();
     final emailLower = email.trim().toLowerCase();
@@ -134,6 +176,14 @@ class UserCredentialsRepository {
       'email': emailLower,
       'passwordHash': sha256Hex(password),
       'role': 'admin',
+      'fullName': fullName,
+      'loginAccess': true,
+      'staffModuleAccess': true,
+      'addClassAccess': true,
+      'newAdmissionAccess': true,
+      'teacherEditProfile': true,
+      'studentEditProfile': true,
+      'transportDeactivateMode': true,
       'editEnabled': true,
       'deleteEnabled': true,
       'showCollectedFees': true,
@@ -191,6 +241,118 @@ class UserCredentialsRepository {
     return true;
   }
 
+  Future<bool> setAdminLoginAccess({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['loginAccess'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminStaffModuleAccess({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['staffModuleAccess'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminAddClassAccess({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['addClassAccess'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminNewAdmissionAccess({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['newAdmissionAccess'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminTeacherEditProfile({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['teacherEditProfile'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminStudentEditProfile({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['studentEditProfile'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
+  Future<bool> setAdminTransportDeactivateMode({
+    required String email,
+    required bool access,
+  }) async {
+    await _ensureDefaults();
+    final emailLower = email.trim().toLowerCase();
+    if (emailLower == _superAdminEmail) return false;
+    final admins = await _loadAdminsRaw();
+    final record = admins[emailLower];
+    if (record == null) return false;
+    if ((record['role'] as String?) != 'admin') return false;
+    record['transportDeactivateMode'] = access;
+    await _saveAdminsRaw(admins);
+    return true;
+  }
+
   bool isSuperAdmin(String email) {
     return email.trim().toLowerCase() == _superAdminEmail;
   }
@@ -201,6 +363,14 @@ class AdminRecord {
     required this.email,
     required this.passwordHash,
     required this.role,
+    this.fullName = '',
+    this.loginAccess = true,
+    this.staffModuleAccess = true,
+    this.addClassAccess = true,
+    this.newAdmissionAccess = true,
+    this.teacherEditProfile = true,
+    this.studentEditProfile = true,
+    this.transportDeactivateMode = true,
     this.editEnabled = true,
     this.deleteEnabled = true,
     this.showCollectedFees = true,
@@ -210,6 +380,14 @@ class AdminRecord {
   String email;
   String passwordHash;
   String role;
+  String fullName;
+  bool loginAccess;
+  bool staffModuleAccess;
+  bool addClassAccess;
+  bool newAdmissionAccess;
+  bool teacherEditProfile;
+  bool studentEditProfile;
+  bool transportDeactivateMode;
   bool editEnabled;
   bool deleteEnabled;
   bool showCollectedFees;

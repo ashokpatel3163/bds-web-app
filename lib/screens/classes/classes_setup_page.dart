@@ -11,9 +11,18 @@ import '../students/widgets/filter_dropdown.dart';
 
 /// Define classes and annual fees — used when admitting students and on fee collection.
 class ClassesSetupPage extends StatefulWidget {
-  const ClassesSetupPage({super.key, required this.repo});
+  const ClassesSetupPage({
+    super.key,
+    required this.repo,
+    this.canWrite = true,
+    this.canDelete = true,
+    this.addClassAccess = true,
+  });
 
   final SchoolClassRepository repo;
+  final bool canWrite;
+  final bool canDelete;
+  final bool addClassAccess;
 
   @override
   State<ClassesSetupPage> createState() => _ClassesSetupPageState();
@@ -186,8 +195,13 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
                         vertical: 12,
                       ),
                     ),
-                    onPressed: () =>
-                        _openEditor(context, repo: widget.repo, existing: null),
+                    onPressed: widget.addClassAccess
+                        ? () => _openEditor(
+                            context,
+                            repo: widget.repo,
+                            existing: null,
+                          )
+                        : null,
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: const Text('Add class'),
                   );
@@ -364,13 +378,15 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
                                                     children: [
                                                       Expanded(
                                                         child: FilledButton(
-                                                          onPressed: () =>
-                                                              _openEditor(
-                                                                context,
-                                                                repo:
-                                                                    widget.repo,
-                                                                existing: row,
-                                                              ),
+                                                          onPressed:
+                                                              widget.canWrite
+                                                              ? () => _openEditor(
+                                                                  context,
+                                                                  repo: widget
+                                                                      .repo,
+                                                                  existing: row,
+                                                                )
+                                                              : null,
                                                           style: FilledButton.styleFrom(
                                                             backgroundColor:
                                                                 const Color(
@@ -410,12 +426,15 @@ class _ClassesSetupPageState extends State<ClassesSetupPage> {
                                                       ),
                                                       IconButton(
                                                         tooltip: 'Delete',
-                                                        onPressed: () =>
-                                                            _confirmDelete(
-                                                              context,
-                                                              widget.repo,
-                                                              row,
-                                                            ),
+                                                        onPressed:
+                                                            widget.canDelete
+                                                            ? () =>
+                                                                  _confirmDelete(
+                                                                    context,
+                                                                    widget.repo,
+                                                                    row,
+                                                                  )
+                                                            : null,
                                                         icon: Icon(
                                                           Icons.delete_outline,
                                                           color: Colors

@@ -5,7 +5,16 @@ import '../common/school_roster_listing.dart' show SchoolPaginationBar;
 
 /// Village-wise transport charges. Local state only.
 class VillageTransportChargesPage extends StatefulWidget {
-  const VillageTransportChargesPage({super.key});
+  const VillageTransportChargesPage({
+    super.key,
+    this.canWrite = true,
+    this.canDelete = true,
+    this.transportDeactivateMode = true,
+  });
+
+  final bool canWrite;
+  final bool canDelete;
+  final bool transportDeactivateMode;
 
   @override
   State<VillageTransportChargesPage> createState() =>
@@ -314,7 +323,7 @@ class _VillageTransportChargesPageState
             ),
           ),
           FilledButton.icon(
-            onPressed: () => _addOrEdit(),
+            onPressed: widget.canWrite ? () => _addOrEdit() : null,
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Village Charge'),
             style: FilledButton.styleFrom(
@@ -659,7 +668,9 @@ class _VillageTransportChargesPageState
                           children: [
                             Expanded(
                               child: OutlinedButton.icon(
-                                onPressed: () => _addOrEdit(existing: v),
+                                onPressed: widget.canWrite
+                                    ? () => _addOrEdit(existing: v)
+                                    : null,
                                 icon: const Icon(Icons.edit, size: 16),
                                 label: const Text(
                                   'Edit',
@@ -680,7 +691,9 @@ class _VillageTransportChargesPageState
                             const SizedBox(width: 4),
                             IconButton(
                               tooltip: 'Delete',
-                              onPressed: () => _delete(v),
+                              onPressed: widget.canDelete
+                                  ? () => _delete(v)
+                                  : null,
                               icon: Icon(
                                 Icons.delete_outline,
                                 color: Colors.red.shade400,
@@ -695,7 +708,11 @@ class _VillageTransportChargesPageState
                               tooltip: v['status'] == 'Active'
                                   ? 'Deactivate'
                                   : 'Activate',
-                              onPressed: () => _toggleStatus(v),
+                              onPressed:
+                                  widget.transportDeactivateMode &&
+                                      widget.canWrite
+                                  ? () => _toggleStatus(v)
+                                  : null,
                               icon: Icon(
                                 v['status'] == 'Active'
                                     ? Icons.block_outlined
